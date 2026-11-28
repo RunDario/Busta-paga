@@ -306,7 +306,7 @@
         <div class="subtitle">Livello B2 • 1 timbrata per riga • Notte assegnata alla sera d'ingresso • Base 173,33h</div>
       </div>
       <div class="flex-between">
-        <button class="btn-secondary" onclick="loadNovSample()">Carica Timbrate Novembre</button>
+        <button class="btn-secondary" onclick="loadUserList()">Ricarica Tuo Elenco</button>
         <button class="btn-danger" onclick="clearAllData()">Svuota Mese</button>
       </div>
     </header>
@@ -343,13 +343,9 @@
       <!-- Incolla Timbrate (Una per Riga) -->
       <div class="card">
         <h2>1. Incolla Timbrate (Una per Riga)</h2>
-        <label for="bulkInput">Formato accettato: <code>02/11/26, 20:52</code> (anche con anno a 4 cifre o senza virgola):</label>
-        <textarea id="bulkInput" rows="7" placeholder="02/11/26, 20:52
-03/11/26, 05:03
-03/11/26, 20:52
-04/11/26, 05:04
-30/11/26, 20:51"></textarea>
-        <button class="btn-primary" onclick="parsePunchList()">Elabora Timbrate</button>
+        <label for="bulkInput">Scrivi o incolla una timbrata per riga (es. <code>02/11/26, 20:52</code> o <code>30/11/26  20:51</code>):</label>
+        <textarea id="bulkInput" rows="7"></textarea>
+        <button class="btn-primary" onclick="parsePunchList(true)">Elabora Timbrate</button>
       </div>
 
       <!-- Aggiungi Giorno / Ferie / Malattia -->
@@ -425,7 +421,7 @@
           <thead>
             <tr>
               <th>Data</th>
-              <th>Ingresso / Uscita</th>
+              <th>Dettaglio</th>
               <th>Turno</th>
               <th>Ore</th>
               <th></th>
@@ -445,10 +441,50 @@
   </div>
 
   <script>
-    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v2';
+    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v3';
     const STORAGE_PARAMS_KEY = 'cartiera_params_v1';
 
-    let entries = JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY) || '[]');
+    const DEFAULT_RAW_PUNCHES = `02/11/26, 20:52
+03/11/26, 05:03
+03/11/26, 20:52
+04/11/26, 05:04
+04/11/26, 20:52
+05/11/26, 05:01
+05/11/26, 20:51
+06/11/26, 05:01
+09/11/26, 07:44
+09/11/26, 13:03
+10/11/26, 04:49
+10/11/26, 13:03
+11/11/26, 04:53
+11/11/26, 13:01
+12/11/26, 04:53
+12/11/26, 13:01
+13/11/26, 04:53
+13/11/26, 13:01
+16/11/26, 20:52
+17/11/26, 05:01
+17/11/26, 20:51
+18/11/26, 05:02
+18/11/26, 20:51
+19/11/26, 05:02
+19/11/26, 20:49
+20/11/26, 05:01
+20/11/26, 20:50
+21/11/26, 05:04
+23/11/26, 12:48
+23/11/26, 21:00
+24/11/26, 12:54
+24/11/26, 21:01
+25/11/26, 12:49
+25/11/26, 21:01
+26/11/26, 12:52
+26/11/26, 21:01
+27/11/26, 12:52
+27/11/26, 18:12
+30/11/26  20:51`;
+
+    let entries = JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY) || 'null');
     const savedParams = JSON.parse(localStorage.getItem(STORAGE_PARAMS_KEY) || 'null');
 
     if (savedParams) {
@@ -458,6 +494,7 @@
     }
 
     document.getElementById('dateInput').valueAsDate = new Date();
+    document.getElementById('bulkInput').value = DEFAULT_RAW_PUNCHES;
 
     function saveEntries() {
       localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries));
@@ -501,12 +538,14 @@
     }
 
     function timeToMinutes(tStr) {
-      const [h, m] = tStr.split(':').map(Number);
+      const parts = tStr.split(':');
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
       return h * 60 + m;
     }
 
-    // Determina il turno partendo dall'ora di ingresso
-    // Regola richiesta: ingresso serale (es. 20:51 / 21:00) -> turno NOTTE assegnato alla data di ingresso
+    // Riconosce il turno dalla timbrata d'ingresso:
+    // Ingresso serale (dalle 18:00 alle 02:59) -> NOTTE assegnata al giorno d'ingresso
     function detectShiftFromEntry(inStr) {
       const mins = timeToMinutes(inStr);
       if (mins >= 18 * 60 || mins < 3 * 60) {
@@ -518,111 +557,115 @@
       }
     }
 
-    function parsePunchList() {
-      const rawText = document.getElementById('bulkInput').value.trim();
-      if (!rawText) return;
-
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const punches = [];
-
-      lines.forEach(line => {
-        if (/ferie|permesso|rol/i.test(line)) {
-          const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-          if (dMatch) {
-            const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
-            entries.push({ id: Date.now() + Math.random(), date: iso, type: 'FERIE', label: 'Ferie', hours: 8 });
-          }
-          return;
-        }
-        if (/malattia/i.test(line)) {
-          const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-          if (dMatch) {
-            const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
-            entries.push({ id: Date.now() + Math.random(), date: iso, type: 'MALATTIA', label: 'Malattia', hours: 8 });
-          }
-          return;
-        }
-
-        const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-        const tMatch = line.match(/(\d{1,2}:\d{2})/);
-        if (dMatch && tMatch) {
-          const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
-          const timeStr = tMatch[1].padStart(5, '0');
-          punches.push({ date: iso, time: timeStr });
-        }
-      });
-
-      // Abbina le timbrature in coppie (ingresso -> uscita)
-      let i = 0;
-      while (i < punches.length) {
-        const first = punches[i];
-        const second = punches[i + 1];
-        const firstMins = timeToMinutes(first.time);
-        const shift = detectShiftFromEntry(first.time);
-
-        // Se è un ingresso serale/notturno (es. 20:51) e la timbrata successiva è al mattino (es. 05:03),
-        // forma una coppia notte e la data di riferimento resta SEMPRE quella d'ingresso serale (`first.date`)
-        if (shift === 'NOTTE' && second && timeToMinutes(second.time) < 12 * 60) {
-          const outMins = timeToMinutes(second.time);
-          const diffHours = (outMins + 1440 - firstMins) / 60;
-          const hours = diffHours >= 6.5 ? 8 : Math.round(diffHours * 2) / 2;
-          entries.push({
-            id: Date.now() + Math.random(),
-            date: first.date,
-            type: 'LAVORO',
-            turno: 'NOTTE',
-            punchInfo: `${first.time} → ${second.time} (${second.date.split('-').reverse().join('/')})`,
-            hours,
-            festivo: 'NO'
-          });
-          i += 2;
-          continue;
-        }
-
-        // Turno diurno stesso giorno con uscita successiva
-        if (second && second.date === first.date && timeToMinutes(second.time) > firstMins) {
-          const outMins = timeToMinutes(second.time);
-          const diffHours = (outMins - firstMins) / 60;
-          const hours = diffHours >= 6.5 ? 8 : Math.round(diffHours * 2) / 2;
-          entries.push({
-            id: Date.now() + Math.random(),
-            date: first.date,
-            type: 'LAVORO',
-            turno: shift,
-            punchInfo: `${first.time} → ${second.time}`,
-            hours,
-            festivo: 'NO'
-          });
-          i += 2;
-          continue;
-        }
-
-        // Timbrata singola isolata (es. ingresso serale 30/11/26, 20:51 senza uscita ancora registrata):
-        // conteggia 8 ore di quel giorno secondo la regola esplicita
-        entries.push({
-          id: Date.now() + Math.random(),
-          date: first.date,
-          type: 'LAVORO',
-          turno: shift,
-          punchInfo: `${first.time} (8h assegnate)`,
-          hours: 8,
-          festivo: 'NO'
-        });
-        i += 1;
-      }
-
-      entries.sort((a, b) => a.date.localeCompare(b.date));
-      saveEntries();
-      recalculate();
-      document.getElementById('bulkInput').value = '';
-    }
-
     function toIsoDate(dd, mm, yyyy) {
       const d = String(dd).padStart(2, '0');
       const m = String(mm).padStart(2, '0');
       let y = yyyy ? String(yyyy) : String(new Date().getFullYear());
       if (y.length === 2) y = '20' + y;
       return `${y}-${m}-${d}`;
+    }
+
+    // Estrae tutte le timbrature (data + ora) dal testo incollato, in qualsiasi formato
+    function extractPunchesFromText(rawText) {
+      const punches = [];
+      const regex = /(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?[\s,;-]+(\d{1,2}:\d{2})/g;
+      let match;
+      while ((match = regex.exec(rawText)) !== null) {
+        const iso = toIsoDate(match[1], match[2], match[3]);
+        const timeStr = match[4].padStart(5, '0');
+        punches.push({ date: iso, time: timeStr });
+      }
+      return punches;
+    }
+
+    function parsePunchList(replaceExisting = false) {
+      const rawText = document.getElementById('bulkInput').value || '';
+      const punches = extractPunchesFromText(rawText);
+
+      // Gestisce anche eventuali righe scritte esplicitamente come ferie o malattia
+      const extraAbsences = [];
+      rawText.split(/\r?\n/).forEach(line => {
+        const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+        if (!dMatch) return;
+        const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
+        if (/ferie|permesso|rol/i.test(line)) {
+          extraAbsences.push({ id: Date.now() + Math.random(), date: iso, type: 'FERIE', label: 'Ferie', hours: 8 });
+        } else if (/malattia/i.test(line)) {
+          extraAbsences.push({ id: Date.now() + Math.random(), date: iso, type: 'MALATTIA', label: 'Malattia', hours: 8 });
+        }
+      });
+
+      const computed = [...extraAbsences];
+      let i = 0;
+
+      while (i < punches.length) {
+        const first = punches[i];
+        const second = punches[i + 1];
+        const firstMins = timeToMinutes(first.time);
+        const shift = detectShiftFromEntry(first.time);
+
+        // Turno notte: inizia la sera (`first.date`) e conta 8 ore su quel giorno
+        if (shift === 'NOTTE') {
+          let info = `${first.time} (8h sera)`;
+          if (second && timeToMinutes(second.time) < 12 * 60) {
+            info = `${first.time} → ${second.time} (${second.date.split('-').reverse().join('/')})`;
+            i += 2;
+          } else {
+            i += 1;
+          }
+          computed.push({
+            id: Date.now() + Math.random(),
+            date: first.date,
+            type: 'LAVORO',
+            turno: 'NOTTE',
+            punchInfo: info,
+            hours: 8
+          });
+          continue;
+        }
+
+        // Turno diurno (mattina o pomeriggio) nello stesso giorno
+        if (second && second.date === first.date && timeToMinutes(second.time) > firstMins) {
+          const diffHours = (timeToMinutes(second.time) - firstMins) / 60;
+          const hours = diffHours >= 6.5 ? 8 : Math.max(0.5, Math.round(diffHours * 2) / 2);
+          computed.push({
+            id: Date.now() + Math.random(),
+            date: first.date,
+            type: 'LAVORO',
+            turno: shift,
+            punchInfo: `${first.time} → ${second.time}`,
+            hours
+          });
+          i += 2;
+          continue;
+        }
+
+        // Timbrata singola su turno diurno: assegna 8h
+        computed.push({
+          id: Date.now() + Math.random(),
+          date: first.date,
+          type: 'LAVORO',
+          turno: shift,
+          punchInfo: `${first.time} (8h)`,
+          hours: 8
+        });
+        i += 1;
+      }
+
+      if (replaceExisting) {
+        entries = computed;
+      } else {
+        entries = [...entries, ...computed];
+      }
+
+      entries.sort((a, b) => a.date.localeCompare(b.date));
+      saveEntries();
+      recalculate();
+    }
+
+    function loadUserList() {
+      document.getElementById('bulkInput').value = DEFAULT_RAW_PUNCHES;
+      parsePunchList(true);
     }
 
     function addManualEntry() {
@@ -632,15 +675,13 @@
 
       if (type === 'LAVORO') {
         const turno = document.getElementById('manualShiftSelect').value;
-        const festivo = document.getElementById('festivoInput').value;
         entries.push({
           id: Date.now() + Math.random(),
           date,
           type: 'LAVORO',
           turno,
           punchInfo: 'Manuale (8h)',
-          hours: 8,
-          festivo
+          hours: 8
         });
       } else {
         entries.push({
@@ -669,50 +710,6 @@
         saveEntries();
         recalculate();
       }
-    }
-
-    function loadNovSample() {
-      entries = [];
-      document.getElementById('bulkInput').value = `02/11/26, 20:52
-03/11/26, 05:03
-03/11/26, 20:52
-04/11/26, 05:04
-04/11/26, 20:52
-05/11/26, 05:01
-05/11/26, 20:51
-06/11/26, 05:01
-09/11/26, 07:44
-09/11/26, 13:03
-10/11/26, 04:49
-10/11/26, 13:03
-11/11/26, 04:53
-11/11/26, 13:01
-12/11/26, 04:53
-12/11/26, 13:01
-13/11/26, 04:53
-13/11/26, 13:01
-16/11/26, 20:52
-17/11/26, 05:01
-17/11/26, 20:51
-18/11/26, 05:02
-18/11/26, 20:51
-19/11/26, 05:02
-19/11/26, 20:49
-20/11/26, 05:01
-20/11/26, 20:50
-21/11/26, 05:04
-23/11/26, 12:48
-23/11/26, 21:00
-24/11/26, 12:54
-24/11/26, 21:01
-25/11/26, 12:49
-25/11/26, 21:01
-26/11/26, 12:52
-26/11/26, 21:01
-27/11/26, 12:52
-27/11/26, 18:12
-30/11/26, 20:51`;
-      parsePunchList();
     }
 
     function getMondayKey(dateStr) {
@@ -844,11 +841,16 @@
         <strong>Tariffe attive (${hourlyRate.toFixed(5)} €/h):</strong><br/>
         • Magg. Diurno (+8%): <strong>+${(hourlyRate * 0.08).toFixed(5)} €/h</strong> | Magg. Notte (+26%): <strong>+${(hourlyRate * 0.26).toFixed(5)} €/h</strong><br/>
         • Magg. Ferie/Permessi (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
-        • Ogni ingresso serale (es. <code>30/11/26, 20:51</code>) assegna 8h di turno notte al giorno d'ingresso e le ore mancanti a 40h settimanali vengono integrate come Ferie.
+        • Il calcolo notturno parte dalla sera d'ingresso (es. <code>30/11/26  20:51</code> = 8h notte sul 30/11) e completa ogni settimana a 40h con Ferie.
       `;
     }
 
-    recalculate();
+    // Se non ci sono ancora dati salvati, elabora subito il tuo elenco
+    if (!entries || entries.length === 0) {
+      parsePunchList(true);
+    } else {
+      recalculate();
+    }
   </script>
 </body>
 </html>
