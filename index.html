@@ -12,9 +12,7 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-dark: #0284c7;
       --success: #22c55e;
-      --warning: #f59e0b;
       --danger: #ef4444;
       --border: #334155;
     }
@@ -33,7 +31,7 @@
     }
 
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
 
@@ -191,19 +189,19 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     th, td {
       text-align: left;
-      padding: 9px 8px;
+      padding: 8px 6px;
       border-bottom: 1px solid var(--border);
     }
 
     th {
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       text-transform: uppercase;
     }
 
@@ -211,7 +209,7 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
     }
 
@@ -223,7 +221,7 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
@@ -241,7 +239,7 @@
     }
 
     .stat-value {
-      font-size: 1.3rem;
+      font-size: 1.28rem;
       font-weight: 700;
       margin-top: 4px;
     }
@@ -305,15 +303,15 @@
     <header>
       <div>
         <h1>Simulatore Busta Paga Cartiera</h1>
-        <div class="subtitle">Livello B2 • Base fissa 173,33h • Tolleranza 6 min • Integrazione Ferie 40h/sett</div>
+        <div class="subtitle">Livello B2 • 1 timbrata per riga • Notte assegnata alla sera d'ingresso • Base 173,33h</div>
       </div>
       <div class="flex-between">
-        <button class="btn-secondary" onclick="loadSampleData()">Carica Esempio</button>
+        <button class="btn-secondary" onclick="loadNovSample()">Carica Timbrate Novembre</button>
         <button class="btn-danger" onclick="clearAllData()">Svuota Mese</button>
       </div>
     </header>
 
-    <!-- Parametri Paga Oraria & Contratto in Primo Piano -->
+    <!-- Parametri Paga Oraria & Base Mensile -->
     <div class="card">
       <h2>
         <span>Parametri Paga Oraria & Base Mensile</span>
@@ -342,71 +340,69 @@
     </div>
 
     <div class="grid">
-      <!-- Inserimento Singolo -->
+      <!-- Incolla Timbrate (Una per Riga) -->
       <div class="card">
-        <h2>1. Aggiungi Giornata</h2>
+        <h2>1. Incolla Timbrate (Una per Riga)</h2>
+        <label for="bulkInput">Formato accettato: <code>02/11/26, 20:52</code> (anche con anno a 4 cifre o senza virgola):</label>
+        <textarea id="bulkInput" rows="7" placeholder="02/11/26, 20:52
+03/11/26, 05:03
+03/11/26, 20:52
+04/11/26, 05:04
+30/11/26, 20:51"></textarea>
+        <button class="btn-primary" onclick="parsePunchList()">Elabora Timbrate</button>
+      </div>
+
+      <!-- Aggiungi Giorno / Ferie / Malattia -->
+      <div class="card">
+        <h2>2. Aggiungi Giorno / Ferie / Malattia</h2>
         <div class="row-2">
           <div>
             <label for="dateInput">Data</label>
             <input type="date" id="dateInput" />
           </div>
           <div>
-            <label for="typeInput">Tipo Giornata</label>
-            <select id="typeInput" onchange="toggleTimeInputs()">
-              <option value="LAVORO">Lavoro (Da timbrature)</option>
+            <label for="typeInput">Tipo</label>
+            <select id="typeInput" onchange="toggleManualInputs()">
+              <option value="LAVORO">Turno (8h)</option>
               <option value="FERIE">Ferie / Permesso (8h)</option>
               <option value="MALATTIA">Malattia (8h)</option>
             </select>
           </div>
         </div>
-
-        <div class="row" id="timeInputsRow">
+        <div class="row-2" id="manualShiftRow">
           <div>
-            <label for="inInput">Ingresso (es. 04:55)</label>
-            <input type="time" id="inInput" value="04:55" />
+            <label for="manualShiftSelect">Turno</label>
+            <select id="manualShiftSelect">
+              <option value="MATTINA">Mattina (+8%)</option>
+              <option value="POMERIGGIO">Pomeriggio (+8%)</option>
+              <option value="NOTTE">Notte (+26%)</option>
+            </select>
           </div>
           <div>
-            <label for="outInput">Uscita (es. 13:02)</label>
-            <input type="time" id="outInput" value="13:02" />
-          </div>
-          <div>
-            <label for="festivoInput">Giorno Festivo?</label>
+            <label for="festivoInput">Festivo?</label>
             <select id="festivoInput">
-              <option value="NO">No (Feriale)</option>
-              <option value="SI">Sì (Domenica/Festivo)</option>
+              <option value="NO">No</option>
+              <option value="SI">Sì (+55%)</option>
             </select>
           </div>
         </div>
-
-        <button class="btn-primary" onclick="addEntry()">+ Aggiungi al Registro</button>
-      </div>
-
-      <!-- Incolla Rapido -->
-      <div class="card">
-        <h2>2. Incolla Elenco Timbrature</h2>
-        <label for="bulkInput">Incolla le righe dalle tue Note o Comandi Rapidi (Data Ingresso - Uscita):</label>
-        <textarea id="bulkInput" rows="4" placeholder="Esempio:
-02/11/2026 04:54 - 13:03
-03/11/2026 05:06 - 13:00
-04/11/2026 12:55 - 21:04
-05/11/2026 20:52 - 05:01"></textarea>
-        <button class="btn-secondary" style="width: 100%;" onclick="parseBulkInput()">Elabora Elenco Incollato</button>
+        <button class="btn-secondary" style="width: 100%;" onclick="addManualEntry()">+ Aggiungi al Registro</button>
       </div>
     </div>
 
     <!-- Riepilogo Numerico -->
-    <div class="summary-grid" style="margin-top: 16px;">
+    <div class="summary-grid">
       <div class="stat-box">
-        <div class="stat-label">Ore Lavorate Ordin.</div>
-        <div class="stat-value" id="statOrdHours">0,0 h</div>
+        <div class="stat-label">Ore Diurno (+8%)</div>
+        <div class="stat-value" id="statDiurno">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ore Notte (+26%)</div>
+        <div class="stat-value" id="statNotte">0,0 h</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">Ore Ferie (incl. reintegro)</div>
-        <div class="stat-value" id="statFerieHours">0,0 h</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Ore Straordinario</div>
-        <div class="stat-value" id="statStraordHours">0,0 h</div>
+        <div class="stat-value" id="statFerie">0,0 h</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">Lordo Stimato</div>
@@ -422,18 +418,16 @@
       <!-- Dettaglio Giornate -->
       <div class="card" style="overflow-x: auto;">
         <h2>
-          <span>Dettaglio Timbrature & Turni</span>
+          <span>Dettaglio Giorni Elaborati</span>
           <span class="subtitle" id="weekIntegrationLabel"></span>
         </h2>
         <table>
           <thead>
             <tr>
               <th>Data</th>
-              <th>Reale</th>
-              <th>Valido</th>
+              <th>Ingresso / Uscita</th>
               <th>Turno</th>
               <th>Ore</th>
-              <th>Straord.</th>
               <th></th>
             </tr>
           </thead>
@@ -451,20 +445,18 @@
   </div>
 
   <script>
-    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v1';
+    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v2';
     const STORAGE_PARAMS_KEY = 'cartiera_params_v1';
 
     let entries = JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY) || '[]');
-    let savedParams = JSON.parse(localStorage.getItem(STORAGE_PARAMS_KEY) || 'null');
+    const savedParams = JSON.parse(localStorage.getItem(STORAGE_PARAMS_KEY) || 'null');
 
-    // Carica parametri salvati se presenti
     if (savedParams) {
       if (savedParams.hourlyRate !== undefined) document.getElementById('hourlyRateInput').value = savedParams.hourlyRate;
       if (savedParams.basePay !== undefined) document.getElementById('basePayInput').value = savedParams.basePay;
       if (savedParams.detrazioni !== undefined) document.getElementById('detrazioniInput').value = savedParams.detrazioni;
     }
 
-    // Imposta data odierna di default
     document.getElementById('dateInput').valueAsDate = new Date();
 
     function saveEntries() {
@@ -472,12 +464,11 @@
     }
 
     function saveParams() {
-      const params = {
+      localStorage.setItem(STORAGE_PARAMS_KEY, JSON.stringify({
         hourlyRate: document.getElementById('hourlyRateInput').value,
         basePay: document.getElementById('basePayInput').value,
         detrazioni: document.getElementById('detrazioniInput').value
-      };
-      localStorage.setItem(STORAGE_PARAMS_KEY, JSON.stringify(params));
+      }));
     }
 
     function onParamsChange() {
@@ -504,9 +495,9 @@
       onParamsChange();
     }
 
-    function toggleTimeInputs() {
+    function toggleManualInputs() {
       const type = document.getElementById('typeInput').value;
-      document.getElementById('timeInputsRow').style.display = (type === 'LAVORO') ? 'grid' : 'none';
+      document.getElementById('manualShiftRow').style.display = (type === 'LAVORO') ? 'grid' : 'none';
     }
 
     function timeToMinutes(tStr) {
@@ -514,104 +505,141 @@
       return h * 60 + m;
     }
 
-    function minutesToTime(mins) {
-      let m = ((mins % 1440) + 1440) % 1440;
-      const hh = String(Math.floor(m / 60)).padStart(2, '0');
-      const mm = String(m % 60).padStart(2, '0');
-      return `${hh}:${mm}`;
-    }
-
-    // Tolleranza +6 min in ingresso e step da 30 minuti
-    function roundEntryMinutes(mins) {
-      const remainder = mins % 30;
-      if (remainder <= 6) {
-        return mins - remainder;
+    // Determina il turno partendo dall'ora di ingresso
+    // Regola richiesta: ingresso serale (es. 20:51 / 21:00) -> turno NOTTE assegnato alla data di ingresso
+    function detectShiftFromEntry(inStr) {
+      const mins = timeToMinutes(inStr);
+      if (mins >= 18 * 60 || mins < 3 * 60) {
+        return 'NOTTE';
+      } else if (mins >= 3 * 60 && mins < 11 * 60) {
+        return 'MATTINA';
       } else {
-        return mins + (30 - remainder);
+        return 'POMERIGGIO';
       }
     }
 
-    // Step da 30 minuti in uscita (con 5 min di tolleranza pre-fine turno)
-    function roundExitMinutes(mins) {
-      const remainder = mins % 30;
-      if (remainder >= 25) {
-        return mins + (30 - remainder);
-      } else {
-        return mins - remainder;
-      }
-    }
+    function parsePunchList() {
+      const rawText = document.getElementById('bulkInput').value.trim();
+      if (!rawText) return;
 
-    function evaluateShift(inStr, outStr, isFestivo) {
-      const rawIn = timeToMinutes(inStr);
-      let rawOut = timeToMinutes(outStr);
-      if (rawOut <= rawIn) rawOut += 1440;
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const punches = [];
 
-      const validIn = roundEntryMinutes(rawIn);
-      let validOut = roundExitMinutes(rawOut);
-      if (validOut <= validIn) validOut += 1440;
-
-      const totalHours = (validOut - validIn) / 60;
-
-      const startHour = Math.floor((validIn % 1440) / 60);
-      let turno = 'MATTINA';
-      if (startHour >= 4 && startHour < 12) {
-        turno = 'MATTINA';
-      } else if (startHour >= 12 && startHour < 20) {
-        turno = 'POMERIGGIO';
-      } else {
-        turno = 'NOTTE';
-      }
-
-      let ordHours = 0;
-      let straordDiurno = 0;
-      let straordNotteFest = 0;
-
-      if (isFestivo === 'SI') {
-        straordNotteFest = totalHours;
-      } else {
-        ordHours = Math.min(8, totalHours);
-        const extra = Math.max(0, totalHours - 8);
-        if (extra > 0) {
-          if (turno === 'NOTTE') {
-            straordNotteFest = extra;
-          } else {
-            straordDiurno = extra;
+      lines.forEach(line => {
+        if (/ferie|permesso|rol/i.test(line)) {
+          const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+          if (dMatch) {
+            const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
+            entries.push({ id: Date.now() + Math.random(), date: iso, type: 'FERIE', label: 'Ferie', hours: 8 });
           }
-        }
-      }
-
-      return {
-        validInStr: minutesToTime(validIn),
-        validOutStr: minutesToTime(validOut),
-        turno,
-        ordHours,
-        straordDiurno,
-        straordNotteFest
-      };
-    }
-
-    function addEntry() {
-      const date = document.getElementById('dateInput').value;
-      const type = document.getElementById('typeInput').value;
-      if (!date) {
-        alert('Inserisci una data valida!');
-        return;
-      }
-
-      if (type === 'LAVORO') {
-        const inTime = document.getElementById('inInput').value;
-        const outTime = document.getElementById('outInput').value;
-        const festivo = document.getElementById('festivoInput').value;
-        if (!inTime || !outTime) {
-          alert('Inserisci sia ingresso che uscita.');
           return;
         }
+        if (/malattia/i.test(line)) {
+          const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+          if (dMatch) {
+            const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
+            entries.push({ id: Date.now() + Math.random(), date: iso, type: 'MALATTIA', label: 'Malattia', hours: 8 });
+          }
+          return;
+        }
+
+        const dMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+        const tMatch = line.match(/(\d{1,2}:\d{2})/);
+        if (dMatch && tMatch) {
+          const iso = toIsoDate(dMatch[1], dMatch[2], dMatch[3]);
+          const timeStr = tMatch[1].padStart(5, '0');
+          punches.push({ date: iso, time: timeStr });
+        }
+      });
+
+      // Abbina le timbrature in coppie (ingresso -> uscita)
+      let i = 0;
+      while (i < punches.length) {
+        const first = punches[i];
+        const second = punches[i + 1];
+        const firstMins = timeToMinutes(first.time);
+        const shift = detectShiftFromEntry(first.time);
+
+        // Se è un ingresso serale/notturno (es. 20:51) e la timbrata successiva è al mattino (es. 05:03),
+        // forma una coppia notte e la data di riferimento resta SEMPRE quella d'ingresso serale (`first.date`)
+        if (shift === 'NOTTE' && second && timeToMinutes(second.time) < 12 * 60) {
+          const outMins = timeToMinutes(second.time);
+          const diffHours = (outMins + 1440 - firstMins) / 60;
+          const hours = diffHours >= 6.5 ? 8 : Math.round(diffHours * 2) / 2;
+          entries.push({
+            id: Date.now() + Math.random(),
+            date: first.date,
+            type: 'LAVORO',
+            turno: 'NOTTE',
+            punchInfo: `${first.time} → ${second.time} (${second.date.split('-').reverse().join('/')})`,
+            hours,
+            festivo: 'NO'
+          });
+          i += 2;
+          continue;
+        }
+
+        // Turno diurno stesso giorno con uscita successiva
+        if (second && second.date === first.date && timeToMinutes(second.time) > firstMins) {
+          const outMins = timeToMinutes(second.time);
+          const diffHours = (outMins - firstMins) / 60;
+          const hours = diffHours >= 6.5 ? 8 : Math.round(diffHours * 2) / 2;
+          entries.push({
+            id: Date.now() + Math.random(),
+            date: first.date,
+            type: 'LAVORO',
+            turno: shift,
+            punchInfo: `${first.time} → ${second.time}`,
+            hours,
+            festivo: 'NO'
+          });
+          i += 2;
+          continue;
+        }
+
+        // Timbrata singola isolata (es. ingresso serale 30/11/26, 20:51 senza uscita ancora registrata):
+        // conteggia 8 ore di quel giorno secondo la regola esplicita
+        entries.push({
+          id: Date.now() + Math.random(),
+          date: first.date,
+          type: 'LAVORO',
+          turno: shift,
+          punchInfo: `${first.time} (8h assegnate)`,
+          hours: 8,
+          festivo: 'NO'
+        });
+        i += 1;
+      }
+
+      entries.sort((a, b) => a.date.localeCompare(b.date));
+      saveEntries();
+      recalculate();
+      document.getElementById('bulkInput').value = '';
+    }
+
+    function toIsoDate(dd, mm, yyyy) {
+      const d = String(dd).padStart(2, '0');
+      const m = String(mm).padStart(2, '0');
+      let y = yyyy ? String(yyyy) : String(new Date().getFullYear());
+      if (y.length === 2) y = '20' + y;
+      return `${y}-${m}-${d}`;
+    }
+
+    function addManualEntry() {
+      const date = document.getElementById('dateInput').value;
+      const type = document.getElementById('typeInput').value;
+      if (!date) return;
+
+      if (type === 'LAVORO') {
+        const turno = document.getElementById('manualShiftSelect').value;
+        const festivo = document.getElementById('festivoInput').value;
         entries.push({
           id: Date.now() + Math.random(),
           date,
           type: 'LAVORO',
-          inTime,
-          outTime,
+          turno,
+          punchInfo: 'Manuale (8h)',
+          hours: 8,
           festivo
         });
       } else {
@@ -619,67 +647,14 @@
           id: Date.now() + Math.random(),
           date,
           type,
-          inTime: '-',
-          outTime: '-',
-          festivo: 'NO'
+          label: type === 'FERIE' ? 'Ferie' : 'Malattia',
+          hours: 8
         });
       }
 
       entries.sort((a, b) => a.date.localeCompare(b.date));
       saveEntries();
       recalculate();
-    }
-
-    function parseBulkInput() {
-      const text = document.getElementById('bulkInput').value.trim();
-      if (!text) return;
-
-      const lines = text.split('\n');
-      let added = 0;
-
-      lines.forEach(line => {
-        const dateMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
-        const isoMatch = line.match(/(\d{4})-(\d{2})-(\d{2})/);
-        const times = line.match(/(\d{1,2}:\d{2})/g);
-        const isFerie = /ferie|permesso|rol/i.test(line);
-        const isMalattia = /malattia/i.test(line);
-        const isFestivo = /festivo|domenica/i.test(line) ? 'SI' : 'NO';
-
-        let formattedDate = null;
-        if (isoMatch) {
-          formattedDate = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-        } else if (dateMatch) {
-          const dd = dateMatch[1].padStart(2, '0');
-          const mm = dateMatch[2].padStart(2, '0');
-          let yyyy = dateMatch[3] || String(new Date().getFullYear());
-          if (yyyy.length === 2) yyyy = '20' + yyyy;
-          formattedDate = `${yyyy}-${mm}-${dd}`;
-        }
-
-        if (formattedDate) {
-          if (isFerie) {
-            entries.push({ id: Date.now() + Math.random(), date: formattedDate, type: 'FERIE', inTime: '-', outTime: '-', festivo: 'NO' });
-            added++;
-          } else if (isMalattia) {
-            entries.push({ id: Date.now() + Math.random(), date: formattedDate, type: 'MALATTIA', inTime: '-', outTime: '-', festivo: 'NO' });
-            added++;
-          } else if (times && times.length >= 2) {
-            const inT = times[0].padStart(5, '0');
-            const outT = times[1].padStart(5, '0');
-            entries.push({ id: Date.now() + Math.random(), date: formattedDate, type: 'LAVORO', inTime: inT, outTime: outT, festivo: isFestivo });
-            added++;
-          }
-        }
-      });
-
-      if (added > 0) {
-        entries.sort((a, b) => a.date.localeCompare(b.date));
-        saveEntries();
-        recalculate();
-        document.getElementById('bulkInput').value = '';
-      } else {
-        alert('Nessuna riga valida riconosciuta. Usa il formato: 02/11/2026 04:55 - 13:02');
-      }
     }
 
     function removeEntry(id) {
@@ -689,32 +664,55 @@
     }
 
     function clearAllData() {
-      if (confirm('Vuoi cancellare tutte le giornate inserite?')) {
+      if (confirm('Vuoi svuotare tutte le giornate registrate?')) {
         entries = [];
         saveEntries();
         recalculate();
       }
     }
 
-    function loadSampleData() {
-      entries = [
-        { id: 1, date: '2026-11-02', type: 'LAVORO', inTime: '04:54', outTime: '13:02', festivo: 'NO' },
-        { id: 2, date: '2026-11-03', type: 'LAVORO', inTime: '05:05', outTime: '13:00', festivo: 'NO' },
-        { id: 3, date: '2026-11-04', type: 'LAVORO', inTime: '04:56', outTime: '13:01', festivo: 'NO' },
-        { id: 4, date: '2026-11-05', type: 'LAVORO', inTime: '04:58', outTime: '13:00', festivo: 'NO' },
-        { id: 5, date: '2026-11-09', type: 'LAVORO', inTime: '12:55', outTime: '21:03', festivo: 'NO' },
-        { id: 6, date: '2026-11-10', type: 'LAVORO', inTime: '12:57', outTime: '21:00', festivo: 'NO' },
-        { id: 7, date: '2026-11-11', type: 'LAVORO', inTime: '12:56', outTime: '21:02', festivo: 'NO' },
-        { id: 8, date: '2026-11-12', type: 'LAVORO', inTime: '12:58', outTime: '21:01', festivo: 'NO' },
-        { id: 9, date: '2026-11-13', type: 'LAVORO', inTime: '12:54', outTime: '21:00', festivo: 'NO' },
-        { id: 10, date: '2026-11-16', type: 'LAVORO', inTime: '20:52', outTime: '05:01', festivo: 'NO' },
-        { id: 11, date: '2026-11-17', type: 'LAVORO', inTime: '20:55', outTime: '05:00', festivo: 'NO' },
-        { id: 12, date: '2026-11-18', type: 'LAVORO', inTime: '20:54', outTime: '05:02', festivo: 'NO' },
-        { id: 13, date: '2026-11-19', type: 'LAVORO', inTime: '20:56', outTime: '05:00', festivo: 'NO' },
-        { id: 14, date: '2026-11-20', type: 'LAVORO', inTime: '20:55', outTime: '05:00', festivo: 'NO' }
-      ];
-      saveEntries();
-      recalculate();
+    function loadNovSample() {
+      entries = [];
+      document.getElementById('bulkInput').value = `02/11/26, 20:52
+03/11/26, 05:03
+03/11/26, 20:52
+04/11/26, 05:04
+04/11/26, 20:52
+05/11/26, 05:01
+05/11/26, 20:51
+06/11/26, 05:01
+09/11/26, 07:44
+09/11/26, 13:03
+10/11/26, 04:49
+10/11/26, 13:03
+11/11/26, 04:53
+11/11/26, 13:01
+12/11/26, 04:53
+12/11/26, 13:01
+13/11/26, 04:53
+13/11/26, 13:01
+16/11/26, 20:52
+17/11/26, 05:01
+17/11/26, 20:51
+18/11/26, 05:02
+18/11/26, 20:51
+19/11/26, 05:02
+19/11/26, 20:49
+20/11/26, 05:01
+20/11/26, 20:50
+21/11/26, 05:04
+23/11/26, 12:48
+23/11/26, 21:00
+24/11/26, 12:54
+24/11/26, 21:01
+25/11/26, 12:49
+25/11/26, 21:01
+26/11/26, 12:52
+26/11/26, 21:01
+27/11/26, 12:52
+27/11/26, 18:12
+30/11/26, 20:51`;
+      parsePunchList();
     }
 
     function getMondayKey(dateStr) {
@@ -742,8 +740,6 @@
       let oreNotte = 0;
       let oreFerieEsplicite = 0;
       let oreMalattia = 0;
-      let oreStraord30 = 0;
-      let oreStraord55 = 0;
 
       const weeklyHours = {};
 
@@ -751,40 +747,31 @@
         const weekKey = getMondayKey(item.date);
         if (!weeklyHours[weekKey]) weeklyHours[weekKey] = 0;
 
-        let validRange = '-';
         let badgeHtml = '';
-        let dayOrd = 0;
-        let dayStraord = 0;
+        let infoText = '';
 
         if (item.type === 'LAVORO') {
-          const res = evaluateShift(item.inTime, item.outTime, item.festivo);
-          validRange = `${res.validInStr} - ${res.validOutStr}`;
-          dayOrd = res.ordHours;
-          dayStraord = res.straordDiurno + res.straordNotteFest;
-
-          if (res.turno === 'MATTINA') {
-            badgeHtml = `<span class="badge b-mattina">Mattina (+8%)</span>`;
-            oreDiurno += res.ordHours;
-          } else if (res.turno === 'POMERIGGIO') {
-            badgeHtml = `<span class="badge b-pomeriggio">Pomeriggio (+8%)</span>`;
-            oreDiurno += res.ordHours;
-          } else {
+          infoText = item.punchInfo || '';
+          if (item.turno === 'NOTTE') {
             badgeHtml = `<span class="badge b-notte">Notte (+26%)</span>`;
-            oreNotte += res.ordHours;
+            oreNotte += item.hours;
+          } else if (item.turno === 'POMERIGGIO') {
+            badgeHtml = `<span class="badge b-pomeriggio">Pomeriggio (+8%)</span>`;
+            oreDiurno += item.hours;
+          } else {
+            badgeHtml = `<span class="badge b-mattina">Mattina (+8%)</span>`;
+            oreDiurno += item.hours;
           }
-
-          oreStraord30 += res.straordDiurno;
-          oreStraord55 += res.straordNotteFest;
-          weeklyHours[weekKey] += res.ordHours;
+          weeklyHours[weekKey] += item.hours;
         } else if (item.type === 'FERIE') {
-          dayOrd = 8;
-          oreFerieEsplicite += 8;
-          weeklyHours[weekKey] += 8;
+          infoText = 'Giornata Ferie';
+          oreFerieEsplicite += item.hours;
+          weeklyHours[weekKey] += item.hours;
           badgeHtml = `<span class="badge b-ferie">Ferie (+14%)</span>`;
         } else if (item.type === 'MALATTIA') {
-          dayOrd = 8;
-          oreMalattia += 8;
-          weeklyHours[weekKey] += 8;
+          infoText = 'Giornata Malattia';
+          oreMalattia += item.hours;
+          weeklyHours[weekKey] += item.hours;
           badgeHtml = `<span class="badge b-malattia">Malattia (100%)</span>`;
         }
 
@@ -792,11 +779,9 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><strong>${dd}/${mm}</strong></td>
-          <td>${item.type === 'LAVORO' ? `${item.inTime}-${item.outTime}` : '-'}</td>
-          <td>${validRange}</td>
+          <td>${infoText}</td>
           <td>${badgeHtml}</td>
-          <td>${dayOrd.toFixed(1)}h</td>
-          <td>${dayStraord > 0 ? `+${dayStraord.toFixed(1)}h` : '-'}</td>
+          <td>${item.hours.toFixed(1)}h</td>
           <td><button class="btn-danger" onclick="removeEntry(${item.id})">✕</button></td>
         `;
         tbody.appendChild(tr);
@@ -815,10 +800,8 @@
       const valMaggDiurno = oreDiurno * hourlyRate * 0.08;
       const valMaggNotte = oreNotte * hourlyRate * 0.26;
       const valMaggFerie = oreFerieTotali * hourlyRate * 0.14;
-      const valStraord30 = oreStraord30 * hourlyRate * 1.30;
-      const valStraord55 = oreStraord55 * hourlyRate * 1.55;
 
-      const lordoTotale = basePay + valMaggDiurno + valMaggNotte + valMaggFerie + valStraord30 + valStraord55;
+      const lordoTotale = basePay + valMaggDiurno + valMaggNotte + valMaggFerie;
 
       const inps = lordoTotale * 0.0949;
       const imponibileFiscale = lordoTotale - inps;
@@ -836,9 +819,9 @@
       const addizionali = entries.length > 0 ? 54.46 : 0;
       const nettoStimato = lordoTotale - inps - irpefNetta - addizionali;
 
-      document.getElementById('statOrdHours').textContent = `${(oreDiurno + oreNotte + oreMalattia).toFixed(1)} h`;
-      document.getElementById('statFerieHours').textContent = `${oreFerieTotali.toFixed(1)} h`;
-      document.getElementById('statStraordHours').textContent = `${(oreStraord30 + oreStraord55).toFixed(1)} h`;
+      document.getElementById('statDiurno').textContent = `${oreDiurno.toFixed(1)} h`;
+      document.getElementById('statNotte').textContent = `${oreNotte.toFixed(1)} h`;
+      document.getElementById('statFerie').textContent = `${oreFerieTotali.toFixed(1)} h`;
       document.getElementById('statLordo').textContent = formatEuro(lordoTotale);
       document.getElementById('statNetto').textContent = formatEuro(nettoStimato);
 
@@ -850,8 +833,6 @@
         <div class="payslip-row"><span>Magg. Turno Diurno 8% (${oreDiurno.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggDiurno)}</span></div>
         <div class="payslip-row"><span>Magg. Turno Notte 26% (${oreNotte.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggNotte)}</span></div>
         <div class="payslip-row"><span>Magg. Ferie/Permessi 14% (${oreFerieTotali.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFerie)}</span></div>
-        <div class="payslip-row"><span>Straordinario Diurno 30% (${oreStraord30.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord30)}</span></div>
-        <div class="payslip-row"><span>Straordinario Nott./Fest. 55% (${oreStraord55.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord55)}</span></div>
         <div class="payslip-row total"><span>TOTALE LORDO</span><span>${formatEuro(lordoTotale)}</span></div>
         <div class="payslip-row"><span>Trattenute INPS (9,49%)</span><span>- ${formatEuro(inps)}</span></div>
         <div class="payslip-row"><span>IRPEF Netta Stimata</span><span>- ${formatEuro(irpefNetta)}</span></div>
@@ -859,13 +840,11 @@
         <div class="payslip-row total" style="color: #4ade80;"><span>NETTO STIMATO IN BUSTA</span><span>${formatEuro(nettoStimato)}</span></div>
       `;
 
-      // Aggiorna dinamicamente i valori orari nella nota esplicativa
       document.getElementById('dynamicRatesNote').innerHTML = `
-        <strong>Tariffe calcolate con paga oraria ${hourlyRate.toFixed(5)} €/h:</strong><br/>
+        <strong>Tariffe attive (${hourlyRate.toFixed(5)} €/h):</strong><br/>
         • Magg. Diurno (+8%): <strong>+${(hourlyRate * 0.08).toFixed(5)} €/h</strong> | Magg. Notte (+26%): <strong>+${(hourlyRate * 0.26).toFixed(5)} €/h</strong><br/>
         • Magg. Ferie/Permessi (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
-        • Straordinario Diurno (+30%): <strong>${(hourlyRate * 1.30).toFixed(2)} €/h</strong> | Nott./Fest. (+55%): <strong>${(hourlyRate * 1.55).toFixed(2)} €/h</strong><br/>
-        • Tolleranza ingresso <strong>+6 min</strong> e reintegro settimanale automatico a <strong>40h</strong> come Ferie.
+        • Ogni ingresso serale (es. <code>30/11/26, 20:51</code>) assegna 8h di turno notte al giorno d'ingresso e le ore mancanti a 40h settimanali vengono integrate come Ferie.
       `;
     }
 
