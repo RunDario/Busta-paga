@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Busta Paga Cartiera - Simulatore Turni B2</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid .card {
+      margin-bottom: 0;
+    }
+
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.05rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .highlight-input {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .row, .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+    }
+
+    .btn-secondary {
+      background: var(--card-light);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.35);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .b-mattina { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .b-pomeriggio { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .b-notte { background: rgba(168, 85, 247, 0.25); color: #d8b4fe; }
+    .b-ferie { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .b-malattia { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .stat-netto {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .stat-netto .stat-value {
+      color: #4ade80;
+    }
+
+    .payslip-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.92rem;
+    }
+
+    .payslip-row.total {
+      font-weight: 700;
+      font-size: 1.05rem;
+      border-top: 2px solid var(--border);
+      border-bottom: none;
+      padding-top: 12px;
+      margin-top: 6px;
+      color: var(--accent);
+    }
+
+    .note-box {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.6);
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inline-action {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .inline-action input {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Simulatore Busta Paga Cartiera</h1>
+        <div class="subtitle">Livello B2 • Base fissa 173,33h • Tolleranza 6 min • Integrazione Ferie 40h/sett</div>
+      </div>
+      <div class="flex-between">
+        <button class="btn-secondary" onclick="loadSampleData()">Carica Esempio</button>
+        <button class="btn-danger" onclick="clearAllData()">Svuota Mese</button>
+      </div>
+    </header>
+
+    <!-- Parametri Paga Oraria & Contratto in Primo Piano -->
+    <div class="card">
+      <h2>
+        <span>Parametri Paga Oraria & Base Mensile</span>
+        <button class="btn-secondary btn-sm" onclick="resetDefaultRates()">Ripristina Valori Standard B2</button>
+      </h2>
+      <div class="row">
+        <div>
+          <label for="hourlyRateInput">Paga Oraria (€/ora) — Modificabile</label>
+          <div class="inline-action">
+            <input type="number" step="0.00001" id="hourlyRateInput" class="highlight-input" value="13.01202" oninput="onParamsChange()" />
+            <button class="btn-secondary btn-sm" title="Calcola Paga Base ÷ 173,33" onclick="syncHourlyFromBase()">÷173,33</button>
+          </div>
+        </div>
+        <div>
+          <label for="basePayInput">Paga Base Fissa Mensile (173,33h €)</label>
+          <div class="inline-action">
+            <input type="number" step="0.01" id="basePayInput" value="2077.92" oninput="onParamsChange()" />
+            <button class="btn-secondary btn-sm" title="Calcola Paga Oraria × 173,33" onclick="syncBaseFromHourly()">×173,33</button>
+          </div>
+        </div>
+        <div>
+          <label for="detrazioniInput">Detrazioni Lav. Dipendente (€/mese)</label>
+          <input type="number" step="0.01" id="detrazioniInput" value="182.50" oninput="onParamsChange()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Inserimento Singolo -->
+      <div class="card">
+        <h2>1. Aggiungi Giornata</h2>
+        <div class="row-2">
+          <div>
+            <label for="dateInput">Data</label>
+            <input type="date" id="dateInput" />
+          </div>
+          <div>
+            <label for="typeInput">Tipo Giornata</label>
+            <select id="typeInput" onchange="toggleTimeInputs()">
+              <option value="LAVORO">Lavoro (Da timbrature)</option>
+              <option value="FERIE">Ferie / Permesso (8h)</option>
+              <option value="MALATTIA">Malattia (8h)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" id="timeInputsRow">
+          <div>
+            <label for="inInput">Ingresso (es. 04:55)</label>
+            <input type="time" id="inInput" value="04:55" />
+          </div>
+          <div>
+            <label for="outInput">Uscita (es. 13:02)</label>
+            <input type="time" id="outInput" value="13:02" />
+          </div>
+          <div>
+            <label for="festivoInput">Giorno Festivo?</label>
+            <select id="festivoInput">
+              <option value="NO">No (Feriale)</option>
+              <option value="SI">Sì (Domenica/Festivo)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="addEntry()">+ Aggiungi al Registro</button>
+      </div>
+
+      <!-- Incolla Rapido -->
+      <div class="card">
+        <h2>2. Incolla Elenco Timbrature</h2>
+        <label for="bulkInput">Incolla le righe dalle tue Note o Comandi Rapidi (Data Ingresso - Uscita):</label>
+        <textarea id="bulkInput" rows="4" placeholder="Esempio:
+02/11/2026 04:54 - 13:03
+03/11/2026 05:06 - 13:00
+04/11/2026 12:55 - 21:04
+05/11/2026 20:52 - 05:01"></textarea>
+        <button class="btn-secondary" style="width: 100%;" onclick="parseBulkInput()">Elabora Elenco Incollato</button>
+      </div>
+    </div>
+
+    <!-- Riepilogo Numerico -->
+    <div class="summary-grid" style="margin-top: 16px;">
+      <div class="stat-box">
+        <div class="stat-label">Ore Lavorate Ordin.</div>
+        <div class="stat-value" id="statOrdHours">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ore Ferie (incl. reintegro)</div>
+        <div class="stat-value" id="statFerieHours">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ore Straordinario</div>
+        <div class="stat-value" id="statStraordHours">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Lordo Stimato</div>
+        <div class="stat-value" id="statLordo">2.077,92 €</div>
+      </div>
+      <div class="stat-box stat-netto">
+        <div class="stat-label">Netto Stimato</div>
+        <div class="stat-value" id="statNetto">0,00 €</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Dettaglio Giornate -->
+      <div class="card" style="overflow-x: auto;">
+        <h2>
+          <span>Dettaglio Timbrature & Turni</span>
+          <span class="subtitle" id="weekIntegrationLabel"></span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Reale</th>
+              <th>Valido</th>
+              <th>Turno</th>
+              <th>Ore</th>
+              <th>Straord.</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Cedolino Stimato -->
+      <div class="card">
+        <h2>Stima Cedolino Mensile</h2>
+        <div id="payslipBreakdown"></div>
+        <div class="note-box" id="dynamicRatesNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v1';
+    const STORAGE_PARAMS_KEY = 'cartiera_params_v1';
+
+    let entries = JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY) || '[]');
+    let savedParams = JSON.parse(localStorage.getItem(STORAGE_PARAMS_KEY) || 'null');
+
+    // Carica parametri salvati se presenti
+    if (savedParams) {
+      if (savedParams.hourlyRate !== undefined) document.getElementById('hourlyRateInput').value = savedParams.hourlyRate;
+      if (savedParams.basePay !== undefined) document.getElementById('basePayInput').value = savedParams.basePay;
+      if (savedParams.detrazioni !== undefined) document.getElementById('detrazioniInput').value = savedParams.detrazioni;
+    }
+
+    // Imposta data odierna di default
+    document.getElementById('dateInput').valueAsDate = new Date();
+
+    function saveEntries() {
+      localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries));
+    }
+
+    function saveParams() {
+      const params = {
+        hourlyRate: document.getElementById('hourlyRateInput').value,
+        basePay: document.getElementById('basePayInput').value,
+        detrazioni: document.getElementById('detrazioniInput').value
+      };
+      localStorage.setItem(STORAGE_PARAMS_KEY, JSON.stringify(params));
+    }
+
+    function onParamsChange() {
+      saveParams();
+      recalculate();
+    }
+
+    function syncHourlyFromBase() {
+      const base = parseFloat(document.getElementById('basePayInput').value) || 0;
+      document.getElementById('hourlyRateInput').value = (base / 173.33).toFixed(5);
+      onParamsChange();
+    }
+
+    function syncBaseFromHourly() {
+      const hourly = parseFloat(document.getElementById('hourlyRateInput').value) || 0;
+      document.getElementById('basePayInput').value = (hourly * 173.33).toFixed(2);
+      onParamsChange();
+    }
+
+    function resetDefaultRates() {
+      document.getElementById('hourlyRateInput').value = '13.01202';
+      document.getElementById('basePayInput').value = '2077.92';
+      document.getElementById('detrazioniInput').value = '182.50';
+      onParamsChange();
+    }
+
+    function toggleTimeInputs() {
+      const type = document.getElementById('typeInput').value;
+      document.getElementById('timeInputsRow').style.display = (type === 'LAVORO') ? 'grid' : 'none';
+    }
+
+    function timeToMinutes(tStr) {
+      const [h, m] = tStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      let m = ((mins % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(m / 60)).padStart(2, '0');
+      const mm = String(m % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    // Tolleranza +6 min in ingresso e step da 30 minuti
+    function roundEntryMinutes(mins) {
+      const remainder = mins % 30;
+      if (remainder <= 6) {
+        return mins - remainder;
+      } else {
+        return mins + (30 - remainder);
+      }
+    }
+
+    // Step da 30 minuti in uscita (con 5 min di tolleranza pre-fine turno)
+    function roundExitMinutes(mins) {
+      const remainder = mins % 30;
+      if (remainder >= 25) {
+        return mins + (30 - remainder);
+      } else {
+        return mins - remainder;
+      }
+    }
+
+    function evaluateShift(inStr, outStr, isFestivo) {
+      const rawIn = timeToMinutes(inStr);
+      let rawOut = timeToMinutes(outStr);
+      if (rawOut <= rawIn) rawOut += 1440;
+
+      const validIn = roundEntryMinutes(rawIn);
+      let validOut = roundExitMinutes(rawOut);
+      if (validOut <= validIn) validOut += 1440;
+
+      const totalHours = (validOut - validIn) / 60;
+
+      const startHour = Math.floor((validIn % 1440) / 60);
+      let turno = 'MATTINA';
+      if (startHour >= 4 && startHour < 12) {
+        turno = 'MATTINA';
+      } else if (startHour >= 12 && startHour < 20) {
+        turno = 'POMERIGGIO';
+      } else {
+        turno = 'NOTTE';
+      }
+
+      let ordHours = 0;
+      let straordDiurno = 0;
+      let straordNotteFest = 0;
+
+      if (isFestivo === 'SI') {
+        straordNotteFest = totalHours;
+      } else {
+        ordHours = Math.min(8, totalHours);
+        const extra = Math.max(0, totalHours - 8);
+        if (extra > 0) {
+          if (turno === 'NOTTE') {
+            straordNotteFest = extra;
+          } else {
+            straordDiurno = extra;
+          }
+        }
+      }
+
+      return {
+        validInStr: minutesToTime(validIn),
+        validOutStr: minutesToTime(validOut),
+        turno,
+        ordHours,
+        straordDiurno,
+        straordNotteFest
+      };
+    }
+
+    function addEntry() {
+      const date = document.getElementById('dateInput').value;
+      const type = document.getElementById('typeInput').value;
+      if (!date) {
+        alert('Inserisci una data valida!');
+        return;
+      }
+
+      if (type === 'LAVORO') {
+        const inTime = document.getElementById('inInput').value;
+        const outTime = document.getElementById('outInput').value;
+        const festivo = document.getElementById('festivoInput').value;
+        if (!inTime || !outTime) {
+          alert('Inserisci sia ingresso che uscita.');
+          return;
+        }
+        entries.push({
+          id: Date.now() + Math.random(),
+          date,
+          type: 'LAVORO',
+          inTime,
+          outTime,
+          festivo
+        });
+      } else {
+        entries.push({
+          id: Date.now() + Math.random(),
+          date,
+          type,
+          inTime: '-',
+          outTime: '-',
+          festivo: 'NO'
+        });
+      }
+
+      entries.sort((a, b) => a.date.localeCompare(b.date));
+      saveEntries();
+      recalculate();
+    }
+
+    function parseBulkInput() {
+      const text = document.getElementById('bulkInput').value.trim();
+      if (!text) return;
+
+      const lines = text.split('\n');
+      let added = 0;
+
+      lines.forEach(line => {
+        const dateMatch = line.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+        const isoMatch = line.match(/(\d{4})-(\d{2})-(\d{2})/);
+        const times = line.match(/(\d{1,2}:\d{2})/g);
+        const isFerie = /ferie|permesso|rol/i.test(line);
+        const isMalattia = /malattia/i.test(line);
+        const isFestivo = /festivo|domenica/i.test(line) ? 'SI' : 'NO';
+
+        let formattedDate = null;
+        if (isoMatch) {
+          formattedDate = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+        } else if (dateMatch) {
+          const dd = dateMatch[1].padStart(2, '0');
+          const mm = dateMatch[2].padStart(2, '0');
+          let yyyy = dateMatch[3] || String(new Date().getFullYear());
+          if (yyyy.length === 2) yyyy = '20' + yyyy;
+          formattedDate = `${yyyy}-${mm}-${dd}`;
+        }
+
+        if (formattedDate) {
+          if (isFerie) {
+            entries.push({ id: Date.now() + Math.random(), date: formattedDate, type: 'FERIE', inTime: '-', outTime: '-', festivo: 'NO' });
+            added++;
+          } else if (isMalattia) {
+            entries.push({ id: Date.now() + Math.random(), date: formattedDate, type: 'MALATTIA', inTime: '-', outTime: '-', festivo: 'NO' });
+            added++;
+          } else if (times && times.length >= 2) {
+            const inT = times[0].padStart(5, '0');
+            const outT = times[1].padStart(5, '0');
+            entries.push({ id: Date.now() + Math.random(), date: formattedDate, type: 'LAVORO', inTime: inT, outTime: outT, festivo: isFestivo });
+            added++;
+          }
+        }
+      });
+
+      if (added > 0) {
+        entries.sort((a, b) => a.date.localeCompare(b.date));
+        saveEntries();
+        recalculate();
+        document.getElementById('bulkInput').value = '';
+      } else {
+        alert('Nessuna riga valida riconosciuta. Usa il formato: 02/11/2026 04:55 - 13:02');
+      }
+    }
+
+    function removeEntry(id) {
+      entries = entries.filter(e => e.id !== id);
+      saveEntries();
+      recalculate();
+    }
+
+    function clearAllData() {
+      if (confirm('Vuoi cancellare tutte le giornate inserite?')) {
+        entries = [];
+        saveEntries();
+        recalculate();
+      }
+    }
+
+    function loadSampleData() {
+      entries = [
+        { id: 1, date: '2026-11-02', type: 'LAVORO', inTime: '04:54', outTime: '13:02', festivo: 'NO' },
+        { id: 2, date: '2026-11-03', type: 'LAVORO', inTime: '05:05', outTime: '13:00', festivo: 'NO' },
+        { id: 3, date: '2026-11-04', type: 'LAVORO', inTime: '04:56', outTime: '13:01', festivo: 'NO' },
+        { id: 4, date: '2026-11-05', type: 'LAVORO', inTime: '04:58', outTime: '13:00', festivo: 'NO' },
+        { id: 5, date: '2026-11-09', type: 'LAVORO', inTime: '12:55', outTime: '21:03', festivo: 'NO' },
+        { id: 6, date: '2026-11-10', type: 'LAVORO', inTime: '12:57', outTime: '21:00', festivo: 'NO' },
+        { id: 7, date: '2026-11-11', type: 'LAVORO', inTime: '12:56', outTime: '21:02', festivo: 'NO' },
+        { id: 8, date: '2026-11-12', type: 'LAVORO', inTime: '12:58', outTime: '21:01', festivo: 'NO' },
+        { id: 9, date: '2026-11-13', type: 'LAVORO', inTime: '12:54', outTime: '21:00', festivo: 'NO' },
+        { id: 10, date: '2026-11-16', type: 'LAVORO', inTime: '20:52', outTime: '05:01', festivo: 'NO' },
+        { id: 11, date: '2026-11-17', type: 'LAVORO', inTime: '20:55', outTime: '05:00', festivo: 'NO' },
+        { id: 12, date: '2026-11-18', type: 'LAVORO', inTime: '20:54', outTime: '05:02', festivo: 'NO' },
+        { id: 13, date: '2026-11-19', type: 'LAVORO', inTime: '20:56', outTime: '05:00', festivo: 'NO' },
+        { id: 14, date: '2026-11-20', type: 'LAVORO', inTime: '20:55', outTime: '05:00', festivo: 'NO' }
+      ];
+      saveEntries();
+      recalculate();
+    }
+
+    function getMondayKey(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay();
+      const diff = (day === 0 ? -6 : 1 - day);
+      dt.setDate(dt.getDate() + diff);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatEuro(val) {
+      return val.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function recalculate() {
+      const basePay = parseFloat(document.getElementById('basePayInput').value) || 0;
+      const hourlyRate = parseFloat(document.getElementById('hourlyRateInput').value) || 0;
+      const detrazioni = parseFloat(document.getElementById('detrazioniInput').value) || 0;
+
+      const tbody = document.getElementById('entriesBody');
+      tbody.innerHTML = '';
+
+      let oreDiurno = 0;
+      let oreNotte = 0;
+      let oreFerieEsplicite = 0;
+      let oreMalattia = 0;
+      let oreStraord30 = 0;
+      let oreStraord55 = 0;
+
+      const weeklyHours = {};
+
+      entries.forEach(item => {
+        const weekKey = getMondayKey(item.date);
+        if (!weeklyHours[weekKey]) weeklyHours[weekKey] = 0;
+
+        let validRange = '-';
+        let badgeHtml = '';
+        let dayOrd = 0;
+        let dayStraord = 0;
+
+        if (item.type === 'LAVORO') {
+          const res = evaluateShift(item.inTime, item.outTime, item.festivo);
+          validRange = `${res.validInStr} - ${res.validOutStr}`;
+          dayOrd = res.ordHours;
+          dayStraord = res.straordDiurno + res.straordNotteFest;
+
+          if (res.turno === 'MATTINA') {
+            badgeHtml = `<span class="badge b-mattina">Mattina (+8%)</span>`;
+            oreDiurno += res.ordHours;
+          } else if (res.turno === 'POMERIGGIO') {
+            badgeHtml = `<span class="badge b-pomeriggio">Pomeriggio (+8%)</span>`;
+            oreDiurno += res.ordHours;
+          } else {
+            badgeHtml = `<span class="badge b-notte">Notte (+26%)</span>`;
+            oreNotte += res.ordHours;
+          }
+
+          oreStraord30 += res.straordDiurno;
+          oreStraord55 += res.straordNotteFest;
+          weeklyHours[weekKey] += res.ordHours;
+        } else if (item.type === 'FERIE') {
+          dayOrd = 8;
+          oreFerieEsplicite += 8;
+          weeklyHours[weekKey] += 8;
+          badgeHtml = `<span class="badge b-ferie">Ferie (+14%)</span>`;
+        } else if (item.type === 'MALATTIA') {
+          dayOrd = 8;
+          oreMalattia += 8;
+          weeklyHours[weekKey] += 8;
+          badgeHtml = `<span class="badge b-malattia">Malattia (100%)</span>`;
+        }
+
+        const [yy, mm, dd] = item.date.split('-');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${dd}/${mm}</strong></td>
+          <td>${item.type === 'LAVORO' ? `${item.inTime}-${item.outTime}` : '-'}</td>
+          <td>${validRange}</td>
+          <td>${badgeHtml}</td>
+          <td>${dayOrd.toFixed(1)}h</td>
+          <td>${dayStraord > 0 ? `+${dayStraord.toFixed(1)}h` : '-'}</td>
+          <td><button class="btn-danger" onclick="removeEntry(${item.id})">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      let oreFerieReintegrate = 0;
+      Object.keys(weeklyHours).forEach(wKey => {
+        const workedInWeek = weeklyHours[wKey];
+        if (workedInWeek < 40) {
+          oreFerieReintegrate += (40 - workedInWeek);
+        }
+      });
+
+      const oreFerieTotali = oreFerieEsplicite + oreFerieReintegrate;
+
+      const valMaggDiurno = oreDiurno * hourlyRate * 0.08;
+      const valMaggNotte = oreNotte * hourlyRate * 0.26;
+      const valMaggFerie = oreFerieTotali * hourlyRate * 0.14;
+      const valStraord30 = oreStraord30 * hourlyRate * 1.30;
+      const valStraord55 = oreStraord55 * hourlyRate * 1.55;
+
+      const lordoTotale = basePay + valMaggDiurno + valMaggNotte + valMaggFerie + valStraord30 + valStraord55;
+
+      const inps = lordoTotale * 0.0949;
+      const imponibileFiscale = lordoTotale - inps;
+
+      let irpefLorda = 0;
+      if (imponibileFiscale <= 2333.33) {
+        irpefLorda = imponibileFiscale * 0.23;
+      } else if (imponibileFiscale <= 4166.67) {
+        irpefLorda = (2333.33 * 0.23) + ((imponibileFiscale - 2333.33) * 0.35);
+      } else {
+        irpefLorda = (2333.33 * 0.23) + ((4166.67 - 2333.33) * 0.35) + ((imponibileFiscale - 4166.67) * 0.43);
+      }
+
+      const irpefNetta = Math.max(0, irpefLorda - detrazioni);
+      const addizionali = entries.length > 0 ? 54.46 : 0;
+      const nettoStimato = lordoTotale - inps - irpefNetta - addizionali;
+
+      document.getElementById('statOrdHours').textContent = `${(oreDiurno + oreNotte + oreMalattia).toFixed(1)} h`;
+      document.getElementById('statFerieHours').textContent = `${oreFerieTotali.toFixed(1)} h`;
+      document.getElementById('statStraordHours').textContent = `${(oreStraord30 + oreStraord55).toFixed(1)} h`;
+      document.getElementById('statLordo').textContent = formatEuro(lordoTotale);
+      document.getElementById('statNetto').textContent = formatEuro(nettoStimato);
+
+      document.getElementById('weekIntegrationLabel').textContent =
+        oreFerieReintegrate > 0 ? `+${oreFerieReintegrate.toFixed(1)}h ferie reintegrate` : '';
+
+      document.getElementById('payslipBreakdown').innerHTML = `
+        <div class="payslip-row"><span>Retribuzione Base Fissa (173,33h)</span><span>${formatEuro(basePay)}</span></div>
+        <div class="payslip-row"><span>Magg. Turno Diurno 8% (${oreDiurno.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggDiurno)}</span></div>
+        <div class="payslip-row"><span>Magg. Turno Notte 26% (${oreNotte.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggNotte)}</span></div>
+        <div class="payslip-row"><span>Magg. Ferie/Permessi 14% (${oreFerieTotali.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFerie)}</span></div>
+        <div class="payslip-row"><span>Straordinario Diurno 30% (${oreStraord30.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord30)}</span></div>
+        <div class="payslip-row"><span>Straordinario Nott./Fest. 55% (${oreStraord55.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord55)}</span></div>
+        <div class="payslip-row total"><span>TOTALE LORDO</span><span>${formatEuro(lordoTotale)}</span></div>
+        <div class="payslip-row"><span>Trattenute INPS (9,49%)</span><span>- ${formatEuro(inps)}</span></div>
+        <div class="payslip-row"><span>IRPEF Netta Stimata</span><span>- ${formatEuro(irpefNetta)}</span></div>
+        <div class="payslip-row"><span>Addizionali Regionali/Comunali</span><span>- ${formatEuro(addizionali)}</span></div>
+        <div class="payslip-row total" style="color: #4ade80;"><span>NETTO STIMATO IN BUSTA</span><span>${formatEuro(nettoStimato)}</span></div>
+      `;
+
+      // Aggiorna dinamicamente i valori orari nella nota esplicativa
+      document.getElementById('dynamicRatesNote').innerHTML = `
+        <strong>Tariffe calcolate con paga oraria ${hourlyRate.toFixed(5)} €/h:</strong><br/>
+        • Magg. Diurno (+8%): <strong>+${(hourlyRate * 0.08).toFixed(5)} €/h</strong> | Magg. Notte (+26%): <strong>+${(hourlyRate * 0.26).toFixed(5)} €/h</strong><br/>
+        • Magg. Ferie/Permessi (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
+        • Straordinario Diurno (+30%): <strong>${(hourlyRate * 1.30).toFixed(2)} €/h</strong> | Nott./Fest. (+55%): <strong>${(hourlyRate * 1.55).toFixed(2)} €/h</strong><br/>
+        • Tolleranza ingresso <strong>+6 min</strong> e reintegro settimanale automatico a <strong>40h</strong> come Ferie.
+      `;
+    }
+
+    recalculate();
+  </script>
+</body>
+</html>
