@@ -225,6 +225,40 @@
     .b-malattia { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
     .b-solidarieta { background: rgba(99, 102, 241, 0.22); color: #a5b4fc; }
     .b-straord { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
+
+    /* Riepilogo Giorni Lavorativi Lun-Ven */
+    .workdays-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .workday-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .workday-box.target {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.07);
+    }
+    .workday-box.worked {
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+    .workday-box.missing {
+      border-color: var(--warning);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .workday-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .workday-val.target-txt { color: #7dd3fc; }
+    .workday-val.worked-txt { color: #86efac; }
+    .workday-val.missing-txt { color: #fcd34d; }
+
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -312,7 +346,6 @@
     .pill-deficit { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
     .pill-extra { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
 
-    /* Mini-calendario giornaliero della settimana */
     .days-calendar-grid {
       display: grid;
       grid-template-columns: repeat(6, minmax(110px, 1fr));
@@ -360,12 +393,8 @@
       font-weight: 800;
       margin-top: 4px;
     }
-    .day-hours.missing-txt {
-      color: #fcd34d;
-    }
-    .day-hours.ok-txt {
-      color: #86efac;
-    }
+    .day-hours.missing-txt { color: #fcd34d; }
+    .day-hours.ok-txt { color: #86efac; }
     .day-detail {
       font-size: 0.74rem;
       color: #cbd5e1;
@@ -378,8 +407,6 @@
       font-weight: 600;
       margin-top: 6px;
     }
-
-    /* Pannello scelta rapida quando clicchi su un giorno mancante */
     .day-picker-panel {
       margin-top: 10px;
       padding: 12px;
@@ -450,7 +477,7 @@
     <header>
       <div>
         <h1>Simulatore Busta Paga Cartiera <span class="byline">by Padovan</span></h1>
-        <div class="subtitle">Livello B2 • Controllo 40h settimanali • Ferie, Permessi, Mutua, Solidarietà &amp; Straordinari • Base 173,33h</div>
+        <div class="subtitle">Livello B2 • Controllo Lun–Ven &amp; 40h settimanali • Ferie, Permessi, Mutua, Solidarietà &amp; Straordinari • Base 173,33h</div>
       </div>
       <div class="flex-wrap-actions">
         <button class="btn-secondary btn-sm" onclick="loadUserList()">Ricarica Tuo Elenco</button>
@@ -549,6 +576,24 @@
       </div>
     </div>
 
+    <div class="workdays-bar" id="workdaysSummaryBar">
+      <div class="workday-box target">
+        <div class="stat-label" id="workdaysLabel">Giorni Lavorativi (Lun–Ven)</div>
+        <div class="workday-val target-txt" id="workdaysTargetHours">168,0 h</div>
+        <div class="subtitle" id="workdaysCountNote">21 gg × 8h</div>
+      </div>
+      <div class="workday-box worked">
+        <div class="stat-label">Ore Lavorate / Registrate</div>
+        <div class="workday-val worked-txt" id="workdaysWorkedHours">0,0 h</div>
+        <div class="subtitle">Totale ore nel mese</div>
+      </div>
+      <div class="workday-box missing" id="workdaysMissingBox">
+        <div class="stat-label">Ore Mancanti (vs Lun–Ven)</div>
+        <div class="workday-val missing-txt" id="workdaysMissingHours">168,0 h</div>
+        <div class="subtitle" id="workdaysDiffNote">Rispetto alle ore dovute</div>
+      </div>
+    </div>
+
     <div class="card" id="weeklyCheckCard">
       <h2>
         <span>Calendario Settimanale Ore Mancanti (Standard 40h • Clicca sul giorno mancante per assegnare)</span>
@@ -619,7 +664,7 @@
 
     let entries = JSON.parse(localStorage.getItem(STORAGE_ENTRIES_KEY) || 'null');
     const savedParams = JSON.parse(localStorage.getItem(STORAGE_PARAMS_KEY) || 'null');
-    let selectedMissingDay = null; // { weekMon, isoDate, suggestedHours }
+    let selectedMissingDay = null;
 
     if (savedParams) {
       if (savedParams.hourlyRate !== undefined) document.getElementById('hourlyRateInput').value = savedParams.hourlyRate;
@@ -991,6 +1036,61 @@
       return dt.toISOString().slice(0, 10);
     }
 
+    // Conta giorni lavorativi da lunedì a venerdì (5gg a settimana) per un mese "YYYY-MM"
+    function countMonFriWorkingDays(yearMonthStr) {
+      const [y, m] = yearMonthStr.split('-').map(Number);
+      const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      let count = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        if (wd >= 1 && wd <= 5) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function updateWorkdaysSummary(totalHoursAll) {
+      let ym = new Date().toISOString().slice(0, 7);
+      if (entries && entries.length > 0) {
+        const freq = {};
+        entries.forEach(it => {
+          const key = it.date.slice(0, 7);
+          freq[key] = (freq[key] || 0) + 1;
+        });
+        ym = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+      }
+
+      const workDaysCount = countMonFriWorkingDays(ym);
+      const targetHours = workDaysCount * 8;
+      const missingHours = Math.max(0, Number((targetHours - totalHoursAll).toFixed(2)));
+      const extraHours = Math.max(0, Number((totalHoursAll - targetHours).toFixed(2)));
+
+      document.getElementById('workdaysLabel').textContent = `Giorni Lavorativi (${ym})`;
+      document.getElementById('workdaysTargetHours').textContent = `${targetHours.toFixed(1)} h`;
+      document.getElementById('workdaysCountNote').textContent = `${workDaysCount} gg (Lun–Ven) × 8h`;
+      document.getElementById('workdaysWorkedHours').textContent = `${totalHoursAll.toFixed(1)} h`;
+      document.getElementById('workdaysMissingHours').textContent = `${missingHours.toFixed(1)} h`;
+
+      const missingBox = document.getElementById('workdaysMissingBox');
+      const missingVal = document.getElementById('workdaysMissingHours');
+      const diffNote = document.getElementById('workdaysDiffNote');
+
+      if (missingHours > 0.05) {
+        missingBox.className = 'workday-box missing';
+        missingVal.className = 'workday-val missing-txt';
+        diffNote.textContent = `Mancano ${missingHours.toFixed(1)}h su ${targetHours.toFixed(1)}h`;
+      } else if (extraHours > 0.05) {
+        missingBox.className = 'workday-box worked';
+        missingVal.className = 'workday-val worked-txt';
+        diffNote.textContent = `Coperto + ${extraHours.toFixed(1)}h in più`;
+      } else {
+        missingBox.className = 'workday-box worked';
+        missingVal.className = 'workday-val worked-txt';
+        diffNote.textContent = `0,0 h mancanti (100% coperto)`;
+      }
+    }
+
     function describeDayItems(dayItems) {
       if (!dayItems || dayItems.length === 0) return 'Nessuna voce';
       return dayItems.map(it => {
@@ -1082,8 +1182,6 @@
           const isMonday = idx === 0;
           const isCrossMonthMonday = isMonday && dayIso.slice(0, 7) !== activeTargetMonth;
 
-          // Un giorno è segnalato come "mancante" se ha 0h dentro la finestra feriale e la settimana è sotto le 40h,
-          // oppure se ha meno di 8h in una settimana con deficit.
           const isMissingSlot = (dayHrs === 0 && isWithinStandardWindow && hasDeficitWeek) ||
                                 (dayHrs > 0 && dayHrs < 8 && hasDeficitWeek && isWithinStandardWindow);
           const suggestedForDay = dayHrs > 0 && dayHrs < 8
@@ -1120,7 +1218,6 @@
 
         html += `</div>`;
 
-        // Se in questa settimana è stato cliccato un giorno mancante, apre il pannello di scelta rapida
         if (selectedMissingDay && selectedMissingDay.weekMon === monIso) {
           const sDay = selectedMissingDay.isoDate;
           const [, smm, sdd] = sDay.split('-');
@@ -1185,8 +1282,10 @@
       let oreStraord30 = 0;
       let oreStraord55 = 0;
       let oreMalattia = 0;
+      let totalHoursAll = 0;
 
       (entries || []).forEach(item => {
+        totalHoursAll += item.hours;
         let badgeHtml = '';
         let infoText = '';
 
@@ -1264,6 +1363,8 @@
       const irpefNetta = Math.max(0, irpefLorda - detrazioniApplicate);
       const addizionali = (entries && entries.length > 0) ? 54.46 : 0;
       const nettoStimato = lordoTotale - inps - irpefNetta - addizionali;
+
+      updateWorkdaysSummary(totalHoursAll);
 
       document.getElementById('statDiurno').textContent = `${oreDiurno.toFixed(1)} h`;
       document.getElementById('statNotte').textContent = `${oreNotte.toFixed(1)} h`;
