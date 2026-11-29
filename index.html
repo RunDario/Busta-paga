@@ -240,12 +240,14 @@
     .b-pomeriggio { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
     .b-notte { background: rgba(168, 85, 247, 0.25); color: #d8b4fe; }
     .b-ferie { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .b-permessi { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
     .b-malattia { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .b-solidarieta { background: rgba(99, 102, 241, 0.22); color: #a5b4fc; }
     .b-straord { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
@@ -263,7 +265,7 @@
     }
 
     .stat-value {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
       margin-top: 4px;
     }
@@ -304,6 +306,54 @@
       margin-top: 10px;
     }
 
+    .week-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .week-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .week-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .pill-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .pill-deficit { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .pill-extra { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
+
+    .missing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px;
+      margin-top: 6px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px dashed var(--warning);
+      font-size: 0.84rem;
+    }
+
+    .missing-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .flex-between {
       display: flex;
       justify-content: space-between;
@@ -327,7 +377,7 @@
     <header>
       <div>
         <h1>Simulatore Busta Paga Cartiera</h1>
-        <div class="subtitle">Livello B2 • 1 timbrata per riga • Ore Ferie e Straordinari personalizzabili • Base 173,33h</div>
+        <div class="subtitle">Livello B2 • Controllo 40h settimanali • Ferie, Permessi, Malattia, Solidarietà & Straordinari • Base 173,33h</div>
       </div>
       <div class="flex-between">
         <button class="btn-secondary" onclick="loadUserList()">Ricarica Tuo Elenco</button>
@@ -369,12 +419,12 @@
         <h2>1. Incolla Timbrate (Una per Riga)</h2>
         <label for="bulkInput">Scrivi o incolla una timbrata per riga (es. <code>02/11/26, 20:52</code> o <code>30/11/26  20:51</code>):</label>
         <textarea id="bulkInput" rows="7"></textarea>
-        <button class="btn-primary" onclick="parsePunchList(true)">Elabora Timbrate</button>
+        <button class="btn-primary" onclick="parsePunchList(true)">Elabora Timbrate & Controlla Calendario</button>
       </div>
 
-      <!-- 2. Aggiungi Giorno / Ferie / Malattia / Straordinario -->
+      <!-- 2. Aggiungi Giorno / Ferie / Permessi / Malattia / Solidarietà / Straordinario -->
       <div class="card">
-        <h2>2. Aggiungi Giorno / Ferie / Malattia</h2>
+        <h2>2. Aggiungi Giorno / Assenza / Straordinario</h2>
         <div class="row-2">
           <div>
             <label for="dateInput">Data</label>
@@ -384,10 +434,12 @@
             <label for="typeInput">Voce da Aggiungere</label>
             <select id="typeInput" onchange="toggleManualFields()">
               <option value="LAVORO">Turno Standard</option>
-              <option value="FERIE">Ferie / Permesso (Scegli ore)</option>
-              <option value="STRAORD_30">Straordinario Diurno +30% (Scegli ore)</option>
-              <option value="STRAORD_55">Straordinario Notte/Fest. +55% (Scegli ore)</option>
-              <option value="MALATTIA">Malattia (Scegli ore)</option>
+              <option value="FERIE">Ferie (+14%)</option>
+              <option value="PERMESSI">Permessi (+14%)</option>
+              <option value="MALATTIA">Malattia (100% coperta)</option>
+              <option value="SOLIDARIETA">Solidarietà (D.Lgs. 148/2015)</option>
+              <option value="STRAORD_30">Straordinario Diurno +30%</option>
+              <option value="STRAORD_55">Straordinario Notte/Fest. +55%</option>
             </select>
           </div>
         </div>
@@ -424,6 +476,14 @@
       </div>
     </div>
 
+    <!-- Controllo Settimanale & Giorni Mancanti -->
+    <div class="card" id="weeklyCheckCard">
+      <h2>
+        <span>Controllo Settimanale Calendario (Standard 40h • Lunedì = 8h a cavallo mese)</span>
+      </h2>
+      <div id="weeklyCheckContainer"></div>
+    </div>
+
     <!-- Riepilogo Numerico -->
     <div class="summary-grid">
       <div class="stat-box">
@@ -435,8 +495,12 @@
         <div class="stat-value" id="statNotte">0,0 h</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Ore Ferie (+14%)</div>
+        <div class="stat-label">Ferie/Permessi (+14%)</div>
         <div class="stat-value" id="statFerie">0,0 h</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ore Solidarietà</div>
+        <div class="stat-value" id="statSolidarieta">0,0 h</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">Ore Straordinario</div>
@@ -480,7 +544,7 @@
   </div>
 
   <script>
-    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v5';
+    const STORAGE_ENTRIES_KEY = 'cartiera_entries_v6';
     const STORAGE_PARAMS_KEY = 'cartiera_params_v1';
 
     const DEFAULT_RAW_PUNCHES = `02/11/26, 20:52
@@ -583,14 +647,17 @@
       } else {
         shiftRow.style.display = 'none';
         customRow.style.display = 'block';
-        if (type === 'FERIE') {
-          customLabel.textContent = 'Ore di Ferie / Permesso (es. 2, 4, 8):';
-          document.getElementById('customHoursInput').value = '4';
+        if (type === 'FERIE' || type === 'PERMESSI') {
+          customLabel.textContent = 'Ore di Ferie / Permesso (maggiorazione +14%):';
+          document.getElementById('customHoursInput').value = '8';
         } else if (type === 'STRAORD_30' || type === 'STRAORD_55') {
-          customLabel.textContent = 'Ore di Straordinario (es. 1.5, 2, 4):';
+          customLabel.textContent = 'Ore di Straordinario (es. 1.5, 2, 4, 8):';
           document.getElementById('customHoursInput').value = '2';
         } else if (type === 'MALATTIA') {
           customLabel.textContent = 'Ore di Malattia (es. 4, 8):';
+          document.getElementById('customHoursInput').value = '8';
+        } else if (type === 'SOLIDARIETA') {
+          customLabel.textContent = 'Ore di Solidarietà (es. 4, 8):';
           document.getElementById('customHoursInput').value = '8';
         }
       }
@@ -605,11 +672,26 @@
       return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
     }
 
+    // Applica abbuono +6 min e arrotondamento a step di 30 minuti
+    function normalizeEntryTime(tStr) {
+      const mins = timeToMinutes(tStr);
+      const shiftStarts = [5 * 60, 13 * 60, 21 * 60];
+      for (const start of shiftStarts) {
+        if (mins >= start - 15 && mins <= start + 6) {
+          return start;
+        }
+        if (mins > start + 6 && mins <= start + 30) {
+          return start + 30;
+        }
+      }
+      return Math.round(mins / 30) * 30;
+    }
+
     function detectShiftFromEntry(inStr) {
-      const mins = timeToMinutes(inStr);
-      if (mins >= 18 * 60 || mins < 3 * 60) {
+      const normMins = normalizeEntryTime(inStr);
+      if (normMins >= 18 * 60 || normMins < 3 * 60) {
         return 'NOTTE';
-      } else if (mins >= 3 * 60 && mins < 11 * 60) {
+      } else if (normMins >= 3 * 60 && normMins < 11 * 60) {
         return 'MATTINA';
       } else {
         return 'POMERIGGIO';
@@ -745,6 +827,33 @@
       recalculate();
     }
 
+    // Azione rapida per classificare giorni mancanti rilevati dal calendario
+    function classifyMissingDay(isoDate, type, hours = 8) {
+      entries.push({
+        id: Date.now() + Math.random(),
+        date: isoDate,
+        type,
+        hours
+      });
+      entries.sort((a, b) => a.date.localeCompare(b.date));
+      saveEntries();
+      recalculate();
+    }
+
+    // Converte ore in eccesso oltre le 40h in straordinario +30% o +55%
+    function addOvertimeForWeek(mondayIso, hours, ratePct) {
+      const type = ratePct === 55 ? 'STRAORD_55' : 'STRAORD_30';
+      entries.push({
+        id: Date.now() + Math.random(),
+        date: mondayIso,
+        type,
+        hours: Number(hours.toFixed(2))
+      });
+      entries.sort((a, b) => a.date.localeCompare(b.date));
+      saveEntries();
+      recalculate();
+    }
+
     function removeEntry(id) {
       entries = entries.filter(e => e.id !== id);
       saveEntries();
@@ -763,6 +872,137 @@
       return val.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     }
 
+    function getMondayIso(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dayOfWeek = dt.getUTCDay(); // 0=Dom, 1=Lun ... 6=Sab
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      dt.setUTCDate(dt.getUTCDate() + diffToMonday);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function addDaysIso(isoDate, days) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function renderWeeklyCalendarCheck() {
+      const container = document.getElementById('weeklyCheckContainer');
+      if (!entries || entries.length === 0) {
+        container.innerHTML = `<div class="subtitle">Nessuna voce presente per il controllo settimanale.</div>`;
+        return;
+      }
+
+      // Raggruppa per settimana (Lun-Sab)
+      const weekMap = new Map();
+      entries.forEach(item => {
+        const mon = getMondayIso(item.date);
+        if (!weekMap.has(mon)) weekMap.set(mon, []);
+        weekMap.get(mon).push(item);
+      });
+
+      const sortedMondays = Array.from(weekMap.keys()).sort();
+      let html = '';
+
+      sortedMondays.forEach(monIso => {
+        const weekItems = weekMap.get(monIso);
+        const presentByDate = {};
+        let totalHours = 0;
+
+        weekItems.forEach(it => {
+          presentByDate[it.date] = (presentByDate[it.date] || 0) + it.hours;
+          totalHours += it.hours;
+        });
+
+        // Giorni feriali Lun-Sab (offset 0..5)
+        // Se il lunedì è a cavallo del mese precedente, calcoliamo comunque il lunedì da 8h
+        const workDays = [0, 1, 2, 3, 4, 5].map(offset => addDaysIso(monIso, offset));
+        const activeTargetMonth = weekItems[0].date.slice(0, 7);
+
+        // Determina giorni attesi nella settimana (standard 5 giorni = 40h, o 6 giorni se tutti coperti)
+        const coveredDaysCount = workDays.filter(d => (presentByDate[d] || 0) > 0).length;
+        const missingWorkDays = [];
+
+        // Controlla giorni feriali Lun-Ven (o Lun-Sab se già lavorati 6 giorni)
+        const checkLimit = coveredDaysCount >= 6 ? 6 : 5;
+        for (let idx = 0; idx < checkLimit; idx++) {
+          const dayIso = workDays[idx];
+          const isMonday = idx === 0;
+          const isCrossMonthMonday = isMonday && dayIso.slice(0, 7) !== activeTargetMonth;
+          if (!presentByDate[dayIso]) {
+            missingWorkDays.push({
+              date: dayIso,
+              hours: 8,
+              note: isCrossMonthMonday ? 'Lunedì a cavallo mese (8h)' : 'Giorno feriale mancante (8h)'
+            });
+          }
+        }
+
+        const diffVs40 = totalHours - 40;
+        let pillClass = 'pill-ok';
+        let saldoText = 'In linea con le 40h settimanali';
+
+        if (diffVs40 < -0.05) {
+          pillClass = 'pill-deficit';
+          saldoText = `Mancano ${Math.abs(diffVs40).toFixed(1)}h rispetto alle 40h`;
+        } else if (diffVs40 > 0.05) {
+          pillClass = 'pill-extra';
+          saldoText = `${diffVs40.toFixed(1)}h in più rispetto alle 40h (straordinari)`;
+        }
+
+        const satIso = addDaysIso(monIso, 5);
+        const [my, mm, md] = monIso.split('-');
+        const [sy, sm, sd] = satIso.split('-');
+
+        html += `
+          <div class="week-card">
+            <div class="week-header">
+              <div>
+                <strong>Settimana ${md}/${mm} – ${sd}/${sm}</strong>
+                <span class="subtitle"> • Totale registrato: <strong>${totalHours.toFixed(1)}h</strong></span>
+              </div>
+              <span class="week-pill ${pillClass}">${saldoText}</span>
+            </div>
+        `;
+
+        if (missingWorkDays.length > 0) {
+          html += `<div class="subtitle" style="color: #fcd34d; margin-bottom: 4px;">Giorni mancanti rilevati — come vuoi classificarli?</div>`;
+          missingWorkDays.forEach(mDay => {
+            const [, dmm, ddd] = mDay.date.split('-');
+            html += `
+              <div class="missing-row">
+                <div><strong>${ddd}/${dmm}</strong> — ${mDay.note}</div>
+                <div class="missing-actions">
+                  <button type="button" class="btn-chip" onclick="classifyMissingDay('${mDay.date}', 'FERIE', 8)">Ferie (+14%)</button>
+                  <button type="button" class="btn-chip" onclick="classifyMissingDay('${mDay.date}', 'PERMESSI', 8)">Permessi (+14%)</button>
+                  <button type="button" class="btn-chip" onclick="classifyMissingDay('${mDay.date}', 'MALATTIA', 8)">Malattia</button>
+                  <button type="button" class="btn-chip" onclick="classifyMissingDay('${mDay.date}', 'SOLIDARIETA', 8)">Solidarietà</button>
+                </div>
+              </div>
+            `;
+          });
+        }
+
+        if (diffVs40 > 0.05) {
+          const extraHrs = Number(diffVs40.toFixed(2));
+          html += `
+            <div class="missing-row" style="border-color: var(--warning);">
+              <div>Hai <strong>${extraHrs.toFixed(1)}h oltre le 40h</strong>: a che % vuoi conteggiare gli straordinari?</div>
+              <div class="missing-actions">
+                <button type="button" class="btn-chip" onclick="addOvertimeForWeek('${monIso}', ${extraHrs}, 30)">+ Aggiungi ${extraHrs.toFixed(1)}h al 30%</button>
+                <button type="button" class="btn-chip" onclick="addOvertimeForWeek('${monIso}', ${extraHrs}, 55)">+ Aggiungi ${extraHrs.toFixed(1)}h al 55%</button>
+              </div>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
     function recalculate() {
       const basePay = parseFloat(document.getElementById('basePayInput').value) || 0;
       const hourlyRate = parseFloat(document.getElementById('hourlyRateInput').value) || 0;
@@ -773,7 +1013,8 @@
 
       let oreDiurno = 0;
       let oreNotte = 0;
-      let oreFerie = 0;
+      let oreFeriePermessi = 0;
+      let oreSolidarieta = 0;
       let oreStraord30 = 0;
       let oreStraord55 = 0;
       let oreMalattia = 0;
@@ -796,8 +1037,16 @@
           }
         } else if (item.type === 'FERIE') {
           infoText = `Ferie (${item.hours}h)`;
-          oreFerie += item.hours;
+          oreFeriePermessi += item.hours;
           badgeHtml = `<span class="badge b-ferie">Ferie (+14%)</span>`;
+        } else if (item.type === 'PERMESSI') {
+          infoText = `Permessi (${item.hours}h)`;
+          oreFeriePermessi += item.hours;
+          badgeHtml = `<span class="badge b-permessi">Permessi (+14%)</span>`;
+        } else if (item.type === 'SOLIDARIETA') {
+          infoText = `Solidarietà (${item.hours}h)`;
+          oreSolidarieta += item.hours;
+          badgeHtml = `<span class="badge b-solidarieta">Solidarietà</span>`;
         } else if (item.type === 'STRAORD_30') {
           infoText = `Straord. Diurno (${item.hours}h)`;
           oreStraord30 += item.hours;
@@ -828,7 +1077,7 @@
 
       const valMaggDiurno = oreDiurno * hourlyRate * 0.08;
       const valMaggNotte = oreNotte * hourlyRate * 0.26;
-      const valMaggFerie = oreFerie * hourlyRate * 0.14;
+      const valMaggFerie = oreFeriePermessi * hourlyRate * 0.14;
       const valStraord30 = oreStraord30 * hourlyRate * 1.30;
       const valStraord55 = oreStraord55 * hourlyRate * 1.55;
 
@@ -852,7 +1101,8 @@
 
       document.getElementById('statDiurno').textContent = `${oreDiurno.toFixed(1)} h`;
       document.getElementById('statNotte').textContent = `${oreNotte.toFixed(1)} h`;
-      document.getElementById('statFerie').textContent = `${oreFerie.toFixed(1)} h`;
+      document.getElementById('statFerie').textContent = `${oreFeriePermessi.toFixed(1)} h`;
+      document.getElementById('statSolidarieta').textContent = `${oreSolidarieta.toFixed(1)} h`;
       document.getElementById('statStraord').textContent = `${oreStraordTotali.toFixed(1)} h`;
       document.getElementById('statLordo').textContent = formatEuro(lordoTotale);
       document.getElementById('statNetto').textContent = formatEuro(nettoStimato);
@@ -861,7 +1111,8 @@
         <div class="payslip-row"><span>Retribuzione Base Fissa (173,33h)</span><span>${formatEuro(basePay)}</span></div>
         <div class="payslip-row"><span>Magg. Turno Diurno 8% (${oreDiurno.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggDiurno)}</span></div>
         <div class="payslip-row"><span>Magg. Turno Notte 26% (${oreNotte.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggNotte)}</span></div>
-        <div class="payslip-row"><span>Magg. Ferie/Permessi 14% (${oreFerie.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFerie)}</span></div>
+        <div class="payslip-row"><span>Magg. Ferie/Permessi 14% (${oreFeriePermessi.toFixed(1)}h)</span><span>+ ${formatEuro(valMaggFerie)}</span></div>
+        <div class="payslip-row"><span>Ore Solidarietà / Malattia (${(oreSolidarieta + oreMalattia).toFixed(1)}h)</span><span>Gestite a parte / Base</span></div>
         <div class="payslip-row"><span>Straordinario Diurno 30% (${oreStraord30.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord30)}</span></div>
         <div class="payslip-row"><span>Straordinario Nott./Fest. 55% (${oreStraord55.toFixed(1)}h)</span><span>+ ${formatEuro(valStraord55)}</span></div>
         <div class="payslip-row total"><span>TOTALE LORDO</span><span>${formatEuro(lordoTotale)}</span></div>
@@ -873,10 +1124,12 @@
 
       document.getElementById('dynamicRatesNote').innerHTML = `
         <strong>Tariffe attive (${hourlyRate.toFixed(5)} €/h):</strong><br/>
-        • Magg. Diurno (+8%): <strong>+${(hourlyRate * 0.08).toFixed(5)} €/h</strong> | Magg. Notte (+26%): <strong>+${(hourlyRate * 0.26).toFixed(5)} €/h</strong><br/>
-        • Magg. Ferie/Permessi (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
-        • Straord. Diurno (+30%): <strong>${(hourlyRate * 1.30).toFixed(2)} €/h</strong> | Straord. Nott./Fest. (+55%): <strong>${(hourlyRate * 1.55).toFixed(2)} €/h</strong>
+        - Magg. Diurno (+8%): <strong>+${(hourlyRate * 0.08).toFixed(5)} €/h</strong> | Magg. Notte (+26%): <strong>+${(hourlyRate * 0.26).toFixed(5)} €/h</strong><br/>
+        - Magg. Ferie/Permessi (+14%): <strong>+${(hourlyRate * 0.14).toFixed(5)} €/h</strong><br/>
+        - Straord. Diurno (+30%): <strong>${(hourlyRate * 1.30).toFixed(2)} €/h</strong> | Straord. Nott./Fest. (+55%): <strong>${(hourlyRate * 1.55).toFixed(2)} €/h</strong>
       `;
+
+      renderWeeklyCalendarCheck();
     }
 
     if (!entries || entries.length === 0) {
