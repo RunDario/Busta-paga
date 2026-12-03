@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Busta Paga Cartiera — Filtro Mese per Mese</title>
+  <title>Busta Paga Cartiera — Crea Busta per Mese</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -56,6 +56,25 @@
       font-weight: 600;
       margin-bottom: 8px;
       font-size: 0.95rem;
+    }
+
+    .picker-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-width: 190px;
     }
 
     textarea {
@@ -112,6 +131,8 @@
       background: var(--accent-2);
       color: #052e16;
       border-color: var(--accent-2);
+      padding: 10px 14px;
+      font-size: 0.9rem;
     }
 
     button.secondary {
@@ -161,6 +182,17 @@
       color: var(--accent);
     }
 
+    .payslip-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -197,13 +229,23 @@
 </head>
 <body>
   <div class="container">
-    <h1>Busta Paga Cartiera — Selezione Mese</h1>
+    <h1>Busta Paga Cartiera — Crea Busta per Mese</h1>
     <div class="subtitle">
-      Incolla tutto l'archivio delle presenze e scegli il mese da elaborare con un clic.
+      Incolla tutto l'archivio, scegli il mese e premi "Crea busta paga del mese".
     </div>
 
     <div class="card">
-      <label for="archiveInput">1. Incolla qui tutto l'archivio (uno o più mesi)</label>
+      <label for="monthSelect">1. Scegli il mese e crea la busta paga</label>
+      <div class="picker-bar">
+        <select id="monthSelect" aria-label="Seleziona mese"></select>
+        <button class="primary" id="btnCreaBusta" type="button">Crea busta paga del mese</button>
+        <button class="secondary" id="btnCopiaBusta" type="button">Copia riepilogo</button>
+      </div>
+      <div class="months-grid" id="monthButtons"></div>
+    </div>
+
+    <div class="card">
+      <label for="archiveInput">2. Incolla qui tutto l'archivio (anche più mesi insieme)</label>
       <textarea id="archiveInput" placeholder="Esempio righe:
 02/11/26 05:00-13:00
 03/11/26 13:00-21:00
@@ -211,7 +253,6 @@
 
       <div class="toolbar">
         <div class="btn-group">
-          <button class="primary" id="btnElabora" type="button">Elabora mese</button>
           <button class="secondary" id="btnIncollaAppunti" type="button">Incolla da appunti</button>
           <button class="secondary" id="btnSvuota" type="button">Svuota</button>
         </div>
@@ -220,26 +261,23 @@
     </div>
 
     <div class="card">
-      <label>2. Scegli il mese da estrarre</label>
-      <div class="months-grid" id="monthButtons"></div>
-    </div>
-
-    <div class="card">
-      <label>3. Riepilogo del mese selezionato</label>
+      <label>3. Busta paga / Riepilogo del mese selezionato</label>
       <div class="stats">
         <div class="stat">
-          <div class="k">Righe trovate nel mese</div>
+          <div class="k">Mese elaborato</div>
+          <div class="v" id="selectedMonthLabel">Novembre</div>
+        </div>
+        <div class="stat">
+          <div class="k">Giorni/righe nel mese</div>
           <div class="v" id="countRows">0</div>
         </div>
         <div class="stat">
-          <div class="k">Ore calcolate</div>
+          <div class="k">Ore totali mese</div>
           <div class="v" id="totalHours">0.0 h</div>
         </div>
-        <div class="stat">
-          <div class="k">Mese filtrato</div>
-          <div class="v" id="selectedMonthLabel">Novembre</div>
-        </div>
       </div>
+
+      <div class="payslip-box" id="payslipOutput">Incolla l'archivio e premi "Crea busta paga del mese".</div>
 
       <div style="overflow-x: auto;">
         <table>
@@ -278,6 +316,7 @@
 
     let meseSelezionato = 11;
 
+    const monthSelectEl = document.getElementById("monthSelect");
     const archiveInput = document.getElementById("archiveInput");
     const monthButtonsEl = document.getElementById("monthButtons");
     const resultBody = document.getElementById("resultBody");
@@ -285,28 +324,34 @@
     const totalHoursEl = document.getElementById("totalHours");
     const selectedMonthLabelEl = document.getElementById("selectedMonthLabel");
     const statusBadgeEl = document.getElementById("statusBadge");
+    const payslipOutputEl = document.getElementById("payslipOutput");
 
     function nomeMese(num) {
       const found = MESI.find(m => m.num === num);
       return found ? found.nome : "Altro";
     }
 
+    function populateMonthSelect() {
+      monthSelectEl.innerHTML = "";
+      MESI.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = String(m.num);
+        opt.textContent = m.nome;
+        if (m.num === meseSelezionato) opt.selected = true;
+        monthSelectEl.appendChild(opt);
+      });
+    }
+
     function rilevaMeseDaTesto(testo) {
-      // 1) Formato gg/mm/aa, gg/mm/aaaa, gg-mm-aa o gg.mm.aa
       const matchSlash = testo.match(/(?:^|[^\d])(\d{1,2})[\/\-\.](\d{1,2})(?:[\/\-\.](\d{2,4}))?(?!\d)/);
       if (matchSlash) {
         const g = parseInt(matchSlash[1], 10);
         const m = parseInt(matchSlash[2], 10);
         if (g >= 1 && g <= 31 && m >= 1 && m <= 12) {
-          return {
-            giorno: g,
-            mese: m,
-            anno: matchSlash[3] || ""
-          };
+          return { giorno: g, mese: m, anno: matchSlash[3] || "" };
         }
       }
 
-      // 2) Riferimento testuale al mese (es. "novembre", "02 nov")
       const lower = testo.toLowerCase();
       for (const m of MESI) {
         for (const al of m.alias) {
@@ -314,11 +359,7 @@
           if (re.test(lower)) {
             const gMatch = lower.match(/\b(\d{1,2})\b/);
             const g = gMatch ? parseInt(gMatch[1], 10) : 1;
-            return {
-              giorno: g >= 1 && g <= 31 ? g : 1,
-              mese: m.num,
-              anno: ""
-            };
+            return { giorno: g >= 1 && g <= 31 ? g : 1, mese: m.num, anno: "" };
           }
         }
       }
@@ -347,7 +388,6 @@
       const clean = riga.trim();
       if (!clean) return { item: null, meseAggiornato: meseCorrente };
 
-      // Intestazione di sezione mese (es. "=== NOVEMBRE ===" o "Novembre 2026")
       const lower = clean.toLowerCase();
       for (const m of MESI) {
         if (m.num === 0) continue;
@@ -404,18 +444,22 @@
       MESI.forEach(m => {
         const btn = document.createElement("button");
         btn.type = "button";
-        const count = m.num === 0 ? Object.values(conteggioMesi).reduce((a, b) => a + b, 0) : (conteggioMesi[m.num] || 0);
+        const count = m.num === 0
+          ? Object.values(conteggioMesi).reduce((a, b) => a + b, 0)
+          : (conteggioMesi[m.num] || 0);
         btn.className = "month-btn" + (m.num === meseSelezionato ? " active" : "") + (count > 0 ? " has-data" : "");
         btn.textContent = count > 0 ? `${m.nome} (${count})` : m.nome;
         btn.addEventListener("click", () => {
           meseSelezionato = m.num;
-          elaboraArchivio();
+          monthSelectEl.value = String(m.num);
+          creaBustaMese();
         });
         monthButtonsEl.appendChild(btn);
       });
     }
 
-    function elaboraArchivio() {
+    function creaBustaMese() {
+      meseSelezionato = parseInt(monthSelectEl.value, 10);
       const label = nomeMese(meseSelezionato);
       selectedMonthLabelEl.textContent = label;
       statusBadgeEl.textContent = `Mese attivo: ${label}`;
@@ -425,15 +469,22 @@
       renderMonthButtons(conteggioMesi);
 
       const filtrati = tutti.filter(item => meseSelezionato === 0 || item.mese === meseSelezionato);
+      const sommaOre = filtrati.reduce((acc, item) => acc + item.ore, 0);
 
       countRowsEl.textContent = String(filtrati.length);
-      const sommaOre = filtrati.reduce((acc, item) => acc + item.ore, 0);
       totalHoursEl.textContent = `${sommaOre.toFixed(1)} h`;
 
       if (filtrati.length === 0) {
-        resultBody.innerHTML = `<tr><td colspan="4" class="empty">Nessuna voce trovata per ${label}. Controlla il formato delle righe incollate.</td></tr>`;
+        payslipOutputEl.textContent = `Nessuna voce trovata per ${label}. Controlla l'archivio incollato o seleziona un altro mese.`;
+        resultBody.innerHTML = `<tr><td colspan="4" class="empty">Nessuna voce trovata per ${label}.</td></tr>`;
         return;
       }
+
+      payslipOutputEl.textContent = [
+        `BUSTA PAGA — ${label.toUpperCase()}`,
+        `Voci estratte dall'archivio: ${filtrati.length}`,
+        `Totale ore rilevate: ${sommaOre.toFixed(1)} h`
+      ].join("\n");
 
       resultBody.innerHTML = filtrati.map(item => `
         <tr>
@@ -445,25 +496,36 @@
       `).join("");
     }
 
-    document.getElementById("btnElabora").addEventListener("click", elaboraArchivio);
+    monthSelectEl.addEventListener("change", creaBustaMese);
+    document.getElementById("btnCreaBusta").addEventListener("click", creaBustaMese);
 
     document.getElementById("btnSvuota").addEventListener("click", () => {
       archiveInput.value = "";
-      elaboraArchivio();
+      creaBustaMese();
     });
 
     document.getElementById("btnIncollaAppunti").addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
         archiveInput.value = text;
-        elaboraArchivio();
+        creaBustaMese();
       } catch (e) {
         alert("Incolla manualmente con Tieni premuto -> Incolla nell'area di testo.");
       }
     });
 
+    document.getElementById("btnCopiaBusta").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(payslipOutputEl.textContent);
+        alert("Riepilogo del mese copiato negli appunti.");
+      } catch (e) {
+        alert("Seleziona e copia manualmente il riquadro riepilogo.");
+      }
+    });
+
+    populateMonthSelect();
     renderMonthButtons({});
-    elaboraArchivio();
+    creaBustaMese();
   </script>
 </body>
 </html>
